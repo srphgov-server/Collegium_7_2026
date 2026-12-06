@@ -1,0 +1,10 @@
+{
+  "name": "collegium-7-2026-registration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Responsive Bootstrap 5 Registration App backed by Google Sheets and hosted on GitHub Pages",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
