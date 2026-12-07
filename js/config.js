@@ -12,7 +12,7 @@ export const APP_CONFIG = Object.freeze({
    * all visitors directly to your Google Sheet database on GitHub Pages.
    * Example: 'https://script.google.com/macros/s/AKfycb.../exec'
    */
-  googleScriptUrl: '',
+  googleScriptUrl: 'https://script.google.com/macros/s/AKfycbyQfQGhOsx8jMF3OAaje_eqfTC5xlWNZcR0c7jC90yX25rrN0B8SINT9zEGTtuge3KC/exec',
   idPrefix: 'REG',
   sheetName: 'Registrations',
   rowsPerPageOptions: [10, 25, 50, 100],
