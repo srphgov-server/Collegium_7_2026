@@ -14,6 +14,7 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
   - `medical_certificate` — Dropdown: `Have`, `No have`
   - `medical_council_number` — Required **only** when `medical_certificate` is `Have`; disabled and not required when `No have`.
   - `organization` — Dropdown: `Siem Reap Referral Hospital`, `Private Hospital`
+  - `organization_name` — Required **only** when `organization` is `Private Hospital`; disabled and not required for `Siem Reap Referral Hospital`.
   - `phone_number`, `other` (optional remarks up to 500 characters)
 - **Full CRUD & Directory Tools**: Create, View Details, Edit, Delete with confirmation modal, live search, multi-criteria filtering, column sorting, pagination, duplicate detection warning, CSV (UTF-8 BOM for Excel) & JSON export, and printing.
 - **Google Sheets + Local Fallback**: Works immediately in Local Browser Mode during setup and offers 1-click sync to push locally entered records into your connected Google Sheet.
@@ -57,7 +58,7 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
 
 1. Ensure `APP_CONFIG.googleScriptUrl` in [`js/config.js`](js/config.js) is set to your `/exec` URL.
 2. Push this repository to GitHub (`main` or `master` branch):
-   ```bash
+   ```
    git add .
    git commit -m "Initial registration app"
    git branch -M main

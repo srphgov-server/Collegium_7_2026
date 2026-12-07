@@ -20,6 +20,14 @@ function createAppsScriptHarness() {
         data.splice(rowIndex - 1, 1);
         formats.splice(rowIndex - 1, 1);
       },
+      insertColumnAfter: (colIndex) => {
+        for (let r = 0; r < data.length; r++) {
+          data[r].splice(colIndex, 0, '');
+        }
+        for (let r = 0; r < formats.length; r++) {
+          if (formats[r]) formats[r].splice(colIndex, 0, '');
+        }
+      },
       getRange: (row, col, numRows = 1, numCols = 1) => ({
         setNumberFormat: (fmt) => {
           for (let r = 0; r < numRows; r++) {
@@ -33,6 +41,11 @@ function createAppsScriptHarness() {
         setFontWeight: () => {},
         setBackground: () => {},
         setFontColor: () => {},
+        setValue: (val) => {
+          const idx = row - 1;
+          data[idx] = data[idx] || [];
+          data[idx][col - 1] = val;
+        },
         setValues: (matrix) => {
           for (let r = 0; r < matrix.length; r++) {
             const idx = row - 1 + r;
@@ -179,9 +192,9 @@ test('backend/Code.gs handles health, create, list, get, update, delete, and loc
   assert.equal(created.ok, true);
   assert.equal(created.record.id, 'REG-0001');
 
-  // Verify plain-text number format applied to preserve leading zeros
+  // Verify plain-text number format applied to preserve leading zeros (phone_number is now col K -> index 10)
   const sheet = sheets.get('Registrations');
-  assert.equal(sheet._rawFormats[1][9], '@');
+  assert.equal(sheet._rawFormats[1][10], '@');
 
   // List & Get
   const listRes = parseOutput(context.doGet({ parameter: { action: 'list' } }));
@@ -192,7 +205,32 @@ test('backend/Code.gs handles health, create, list, get, update, delete, and loc
   assert.equal(getRes.ok, true);
   assert.equal(getRes.record.first_name, 'Sovann');
 
-  // Update switching certificate to No have clears council number
+  // Private Hospital without organization_name -> validation failure
+  const badPrivateUpdate = parseOutput(
+    context.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'update',
+          id: 'REG-0001',
+          data: {
+            first_name: 'Sovann',
+            last_name: 'Lim',
+            date_of_birth: '1992-04-01',
+            role: 'Employee',
+            gender: 'Male',
+            medical_certificate: 'No have',
+            organization: 'Private Hospital',
+            organization_name: '',
+            phone_number: '012 111 222',
+          },
+        }),
+      },
+    })
+  );
+  assert.equal(badPrivateUpdate.ok, false);
+  assert.ok(badPrivateUpdate.errors.organization_name);
+
+  // Update switching certificate to No have clears council number, and Private Hospital stores organization_name
   const updateRes = parseOutput(
     context.doPost({
       postData: {
@@ -208,6 +246,7 @@ test('backend/Code.gs handles health, create, list, get, update, delete, and loc
             medical_certificate: 'No have',
             medical_council_number: 'MC-1001',
             organization: 'Private Hospital',
+            organization_name: 'Angkor Royal Hospital',
             phone_number: '012 111 222',
             other: '',
           },
@@ -218,6 +257,7 @@ test('backend/Code.gs handles health, create, list, get, update, delete, and loc
   assert.equal(updateRes.ok, true);
   assert.equal(updateRes.record.role, 'Employee');
   assert.equal(updateRes.record.medical_council_number, '');
+  assert.equal(updateRes.record.organization_name, 'Angkor Royal Hospital');
 
   // Delete
   const delRes = parseOutput(
@@ -230,6 +270,51 @@ test('backend/Code.gs handles health, create, list, get, update, delete, and loc
 
   const locks = getLockStats();
   assert.equal(locks.lockAcquired, locks.lockReleased);
+});
+
+test('backend/Code.gs upgrades legacy 13-column sheet to include organization_name cleanly', () => {
+  const { context, sheets } = createAppsScriptHarness();
+  const legacySheet = context.SpreadsheetApp.getActiveSpreadsheet().insertSheet('Registrations');
+  legacySheet._rawData.push(
+    [
+      'id',
+      'first_name',
+      'last_name',
+      'date_of_birth',
+      'role',
+      'gender',
+      'medical_certificate',
+      'medical_council_number',
+      'organization',
+      'phone_number',
+      'other',
+      'created_at',
+      'updated_at',
+    ],
+    [
+      'REG-0001',
+      'Dara',
+      'Pov',
+      '1990-01-01',
+      'Doctor',
+      'Male',
+      'Have',
+      'MC-01',
+      'Siem Reap Referral Hospital',
+      '012 555 666',
+      'OPD',
+      '2026-12-07T00:00:00Z',
+      '2026-12-07T00:00:00Z',
+    ]
+  );
+
+  const listRes = parseOutput(context.doGet({ parameter: { action: 'list' } }));
+  assert.equal(listRes.ok, true);
+  assert.equal(listRes.records.length, 1);
+  assert.equal(listRes.records[0].organization_name, '');
+  assert.equal(listRes.records[0].phone_number, '012 555 666');
+  assert.equal(listRes.records[0].other, 'OPD');
+  assert.equal(sheets.get('Registrations')._rawData[0][9], 'organization_name');
 });
 
 test('all DOM element IDs referenced in app.js and ui.js exist in index.html', () => {

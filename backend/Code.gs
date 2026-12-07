@@ -23,6 +23,7 @@ const HEADERS = [
   'medical_certificate',
   'medical_council_number',
   'organization',
+  'organization_name',
   'phone_number',
   'other',
   'created_at',
@@ -243,6 +244,23 @@ function ensureSheet_() {
     headerRange.setBackground('#0f4c81');
     headerRange.setFontColor('#ffffff');
     sheet.setFrozenRows(1);
+    return sheet;
+  }
+
+  // Upgrade legacy 13-column sheets by inserting organization_name right after organization
+  const currentHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+    return String(h || '').trim();
+  });
+  if (currentHeaders.indexOf('organization_name') === -1) {
+    const orgIdx = currentHeaders.indexOf('organization');
+    if (orgIdx !== -1) {
+      sheet.insertColumnAfter(orgIdx + 1);
+      const newHeaderCell = sheet.getRange(1, orgIdx + 2, 1, 1);
+      newHeaderCell.setValue('organization_name');
+      newHeaderCell.setFontWeight('bold');
+      newHeaderCell.setBackground('#0f4c81');
+      newHeaderCell.setFontColor('#ffffff');
+    }
   }
   return sheet;
 }
@@ -351,6 +369,9 @@ function normalizePayload_(raw) {
     certVal = 'No have';
   }
 
+  var orgVal = String(raw.organization || '').trim();
+  var orgNameVal = orgVal === 'Private Hospital' ? String(raw.organization_name || '').trim() : '';
+
   return {
     first_name: String(raw.first_name || '').trim(),
     last_name: String(raw.last_name || '').trim(),
@@ -359,7 +380,8 @@ function normalizePayload_(raw) {
     gender: String(raw.gender || '').trim(),
     medical_certificate: certVal,
     medical_council_number: certVal === 'Have' ? String(raw.medical_council_number || '').trim() : '',
-    organization: String(raw.organization || '').trim(),
+    organization: orgVal,
+    organization_name: orgNameVal,
     phone_number: String(raw.phone_number || '').trim(),
     other: String(raw.other || '').trim(),
   };
@@ -418,6 +440,13 @@ function validatePayload_(data) {
   }
   if (VALID_ORGANIZATIONS.indexOf(data.organization) === -1) {
     errors.organization = 'Invalid organization selection.';
+  }
+  if (data.organization === 'Private Hospital') {
+    if (!data.organization_name) {
+      errors.organization_name = 'Organization name is required when organization is Private Hospital.';
+    } else if (data.organization_name.length < 2 || data.organization_name.length > 150) {
+      errors.organization_name = 'Organization name must be 2-150 characters.';
+    }
   }
   var digits = data.phone_number.replace(/\D/g, '');
   if (digits.length < 7 || digits.length > 15) {

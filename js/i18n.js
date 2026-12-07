@@ -49,6 +49,11 @@ export const TRANSLATIONS = Object.freeze({
     phRole: 'Select role...',
     fieldOrganization: 'Organization',
     phOrganization: 'Select organization...',
+    fieldOrgName: 'Organization Name',
+    phOrgName: 'Enter private hospital or organization name',
+    orgNameHelpPrivate: 'Required because Organization is set to "Private Hospital".',
+    orgNameHelpReferral: 'Not required for "Siem Reap Referral Hospital".',
+    orgNameHelpDefault: 'Select "Private Hospital" under Organization to enable and require this field.',
     fieldMedCert: 'Medical Certificate',
     phMedCert: 'Select status...',
     fieldCouncilNumber: 'Medical Council Number',
@@ -61,7 +66,7 @@ export const TRANSLATIONS = Object.freeze({
     councilHelpDefault: 'Select "Have" under Medical Certificate to enable and require this field.',
     fieldOther: 'Other',
     optionalLabel: '(Optional)',
-    phOther: 'Optional notes, private hospital name, department, or remarks',
+    phOther: 'Optional notes, department, or remarks',
 
     // Canonical Option Display Labels
     options: {
@@ -104,6 +109,8 @@ export const TRANSLATIONS = Object.freeze({
       council_format:
         'Medical council number may contain letters, numbers, spaces, hyphens, slashes, or dots.',
       org_invalid: 'Please select an organization.',
+      org_name_required: 'Organization name is required when Organization is "Private Hospital".',
+      org_name_length: 'Organization name must be 2–150 characters.',
       phone_required: 'Phone number is required.',
       phone_chars: 'Phone number contains invalid characters.',
       phone_digits: 'Phone number must contain between 7 and 15 digits.',
@@ -188,6 +195,8 @@ export const TRANSLATIONS = Object.freeze({
     detailGender: 'Gender',
     detailRole: 'Role',
     detailOrg: 'Organization',
+    detailOrgName: 'Organization Name',
+    detailOrgNameNotReq: 'Not Required (Siem Reap Referral Hospital)',
     detailMedCert: 'Medical Certificate',
     detailCouncilNo: 'Medical Council Number',
     detailCouncilNotReq: 'Not Required (No have)',
@@ -296,6 +305,11 @@ export const TRANSLATIONS = Object.freeze({
     phRole: 'ជ្រើសរើសតួនាទី...',
     fieldOrganization: 'អង្គភាព / មន្ទីរពេទ្យ',
     phOrganization: 'ជ្រើសរើសអង្គភាព...',
+    fieldOrgName: 'ឈ្មោះអង្គភាព / មន្ទីរពេទ្យឯកជន',
+    phOrgName: 'បញ្ចូលឈ្មោះមន្ទីរពេទ្យឯកជន ឬអង្គភាព',
+    orgNameHelpPrivate: 'ចាំបាច់ត្រូវបំពេញ ព្រោះអង្គភាពត្រូវបានជ្រើសរើស "មន្ទីរពេទ្យឯកជន"។',
+    orgNameHelpReferral: 'មិនចាំបាច់បំពេញទេ សម្រាប់ "មន្ទីរពេទ្យបង្អែកខេត្តសៀមរាប"។',
+    orgNameHelpDefault: 'ជ្រើសរើស "មន្ទីរពេទ្យឯកជន" ក្នុងប្រអប់អង្គភាព ដើម្បីបើក និងបំពេញប្រអប់នេះ។',
     fieldMedCert: 'វិញ្ញាបនបត្រវេជ្ជសាស្ត្រ',
     phMedCert: 'ជ្រើសរើសស្ថានភាព...',
     fieldCouncilNumber: 'លេខចុះបញ្ជីគណៈវិជ្ជាជីវៈ',
@@ -308,7 +322,7 @@ export const TRANSLATIONS = Object.freeze({
     councilHelpDefault: 'ជ្រើសរើស "មាន" ក្នុងវិញ្ញាបនបត្រវេជ្ជសាស្ត្រ ដើម្បីបើក និងបំពេញប្រអប់នេះ។',
     fieldOther: 'ផ្សេងៗ',
     optionalLabel: '(ស្រេចចិត្ត)',
-    phOther: 'កំណត់ចំណាំបន្ថែម ឈ្មោះមន្ទីរពេទ្យឯកជន ផ្នែក ឬផ្សេងៗ',
+    phOther: 'កំណត់ចំណាំបន្ថែម ផ្នែក ឬផ្សេងៗ',
 
     // Canonical Option Display Labels
     options: {
@@ -351,6 +365,8 @@ export const TRANSLATIONS = Object.freeze({
       council_format:
         'លេខចុះបញ្ជីអាចមានអក្សរ លេខ ដកឃ្លា សញ្ញាត្រេ (-) ស្លាស (/) ឬចុច (.)។',
       org_invalid: 'សូមជ្រើសរើសអង្គភាព ឬមន្ទីរពេទ្យ។',
+      org_name_required: 'តម្រូវឱ្យបញ្ចូលឈ្មោះអង្គភាព នៅពេលជ្រើសរើស "មន្ទីរពេទ្យឯកជន"។',
+      org_name_length: 'ឈ្មោះអង្គភាពត្រូវមានពី 2 ដល់ 150 តួអក្សរ។',
       phone_required: 'សូមបញ្ចូលលេខទូរស័ព្ទ។',
       phone_chars: 'លេខទូរស័ព្ទមានតួអក្សរមិនត្រឹមត្រូវ។',
       phone_digits: 'លេខទូរស័ព្ទត្រូវមានពី 7 ដល់ 15 ខ្ទង់។',
@@ -435,6 +451,8 @@ export const TRANSLATIONS = Object.freeze({
     detailGender: 'ភេទ',
     detailRole: 'តួនាទី',
     detailOrg: 'អង្គភាព',
+    detailOrgName: 'ឈ្មោះមន្ទីរពេទ្យឯកជន',
+    detailOrgNameNotReq: 'មិនចាំបាច់ (មន្ទីរពេទ្យបង្អែកខេត្តសៀមរាប)',
     detailMedCert: 'វិញ្ញាបនបត្រវេជ្ជសាស្ត្រ',
     detailCouncilNo: 'លេខចុះបញ្ជីគណៈវិជ្ជាជីវៈ',
     detailCouncilNotReq: 'មិនចាំបាច់ (មិនមាន)',

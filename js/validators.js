@@ -2,6 +2,7 @@ import { APP_CONFIG, FIELD_OPTIONS } from './config.js';
 
 const NAME_MAX_LENGTH = 100;
 const COUNCIL_MAX_LENGTH = 50;
+const ORG_NAME_MAX_LENGTH = 150;
 const OTHER_MAX_LENGTH = 500;
 const MIN_DOB = '1900-01-01';
 
@@ -40,6 +41,9 @@ export function normalizeRegistrationInput(raw = {}) {
   const dob = str(raw.date_of_birth ?? raw.date_of_birst);
   const rawCouncil = str(raw.medical_council_number ?? raw['medical _council_number']);
   const councilNumber = cert === 'Have' ? rawCouncil : '';
+  const organization = str(raw.organization);
+  const rawOrgName = str(raw.organization_name);
+  const organizationName = organization === 'Private Hospital' ? rawOrgName : '';
 
   return {
     first_name: str(raw.first_name),
@@ -49,7 +53,8 @@ export function normalizeRegistrationInput(raw = {}) {
     gender: str(raw.gender),
     medical_certificate: cert,
     medical_council_number: councilNumber,
-    organization: str(raw.organization),
+    organization,
+    organization_name: organizationName,
     phone_number: str(raw.phone_number),
     other: str(raw.other),
   };
@@ -164,6 +169,22 @@ export function validateRegistration(raw, referenceDate = new Date()) {
 
   if (!FIELD_OPTIONS.organizations.includes(data.organization)) {
     setError('organization', 'org_invalid', 'Please select an organization.');
+  }
+
+  if (data.organization === 'Private Hospital') {
+    if (!data.organization_name) {
+      setError(
+        'organization_name',
+        'org_name_required',
+        'Organization name is required when Organization is "Private Hospital".'
+      );
+    } else if (data.organization_name.length < 2 || data.organization_name.length > ORG_NAME_MAX_LENGTH) {
+      setError(
+        'organization_name',
+        'org_name_length',
+        `Organization name must be 2–${ORG_NAME_MAX_LENGTH} characters.`
+      );
+    }
   }
 
   if (!data.phone_number) {

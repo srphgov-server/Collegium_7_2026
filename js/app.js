@@ -377,6 +377,7 @@ function getFilteredAndSortedRecords() {
         rec.role,
         translateOption('role', rec.role, 'km'),
         rec.organization,
+        rec.organization_name,
         translateOption('organization', rec.organization, 'km'),
         rec.other,
       ]
@@ -534,6 +535,14 @@ function renderAnalytics() {
 }
 
 /* ---------------- Print Slip Helper ---------------- */
+function formatOrgDisplay(record, lang = getCurrentLanguage()) {
+  const baseLabel = translateOption('organization', record.organization, lang);
+  if (record.organization === 'Private Hospital' && record.organization_name) {
+    return `${baseLabel} (${record.organization_name})`;
+  }
+  return baseLabel;
+}
+
 function printRegistrationSlip(record) {
   if (!record) return;
   const lang = getCurrentLanguage();
@@ -552,7 +561,7 @@ function printRegistrationSlip(record) {
       ${renderRecordDetailsHtml(record)}
       <div class="border-top mt-4 pt-3 small text-muted d-flex justify-content-between">
         <span>${escapeHtml(t('slipPrintedOn'))} ${escapeHtml(formatTimestampDisplay(new Date().toISOString(), lang))}</span>
-        <span>${escapeHtml(translateOption('organization', record.organization, lang))}</span>
+        <span>${escapeHtml(formatOrgDisplay(record, lang))}</span>
       </div>
     </div>
   `;
@@ -638,12 +647,14 @@ function showDuplicateWarning(dupInfo, onProceed) {
       ? t('dupPhoneReason', { phone: escapeHtml(existing.phone_number) })
       : t('dupIdentityReason');
 
+  const orgDisplay = formatOrgDisplay(existing);
+
   dom.duplicateWarningBody.innerHTML = `
     <p class="small mb-3">${reasonLabel}</p>
     <div class="p-3 rounded bg-body-tertiary border small">
       <div><strong>${escapeHtml(t('thId'))}:</strong> <span class="id-pill">${escapeHtml(existing.id)}</span></div>
       <div class="mt-1"><strong>${escapeHtml(t('thFullName'))}:</strong> ${escapeHtml(`${existing.first_name} ${existing.last_name}`)}</div>
-      <div><strong>${escapeHtml(t('thRole'))}:</strong> ${escapeHtml(translateOption('role', existing.role))} · ${escapeHtml(translateOption('organization', existing.organization))}</div>
+      <div><strong>${escapeHtml(t('thRole'))}:</strong> ${escapeHtml(translateOption('role', existing.role))} · ${escapeHtml(orgDisplay)}</div>
       <div><strong>${escapeHtml(t('thPhone'))}:</strong> ${escapeHtml(existing.phone_number)}</div>
     </div>
   `;
@@ -674,10 +685,11 @@ function openDeleteModal(id) {
   const record = state.records.find((r) => r.id === id);
   if (!record) return;
   state.deletingId = id;
+  const orgDisplay = formatOrgDisplay(record);
   dom.deleteConfirmTargetInfo.innerHTML = `
     <div><span class="id-pill">${escapeHtml(record.id)}</span></div>
     <div class="fw-bold mt-2">${escapeHtml(`${record.first_name} ${record.last_name}`)}</div>
-    <div class="small text-body-secondary">${escapeHtml(translateOption('role', record.role))} · ${escapeHtml(translateOption('organization', record.organization))}</div>
+    <div class="small text-body-secondary">${escapeHtml(translateOption('role', record.role))} · ${escapeHtml(orgDisplay)}</div>
   `;
   modals.deleteConfirm.show();
 }

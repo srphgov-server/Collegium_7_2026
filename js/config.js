@@ -12,7 +12,7 @@ export const APP_CONFIG = Object.freeze({
    * all visitors directly to your Google Sheet database on GitHub Pages.
    * Example: 'https://script.google.com/macros/s/AKfycb.../exec'
    */
-  googleScriptUrl: 'https://script.google.com/macros/s/AKfycbzYm6jnUNZtVhEl32I9xYT2zmncO1ACjJSMAp-Sa1prOEN8-ejb1BL7_m8YipSu09SN9w/exec',
+  googleScriptUrl: '',
   idPrefix: 'REG',
   sheetName: 'Registrations',
   rowsPerPageOptions: [10, 25, 50, 100],
@@ -53,6 +53,7 @@ export const REGISTRATION_COLUMNS = Object.freeze([
   'medical_certificate',
   'medical_council_number',
   'organization',
+  'organization_name',
   'phone_number',
   'other',
   'created_at',

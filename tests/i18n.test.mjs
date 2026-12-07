@@ -76,6 +76,7 @@ test('all validation errorCodes translate cleanly to both English and Khmer', ()
       medical_certificate: 'Have',
       medical_council_number: 'A',
       organization: 'Private Hospital',
+      organization_name: '',
       phone_number: 'abc12345',
     },
     {
@@ -87,6 +88,7 @@ test('all validation errorCodes translate cleanly to both English and Khmer', ()
       medical_certificate: 'Have',
       medical_council_number: 'MC@INVALID',
       organization: 'Private Hospital',
+      organization_name: 'X',
       phone_number: '012 345 678',
     },
   ];

@@ -46,6 +46,7 @@ test('schema constants match expected dropdown options and columns', () => {
   ]);
   assert.equal(REGISTRATION_COLUMNS[0], 'id');
   assert.ok(REGISTRATION_COLUMNS.includes('medical_council_number'));
+  assert.ok(REGISTRATION_COLUMNS.includes('organization_name'));
 });
 
 test('validateRegistration accepts complete record when medical_certificate is Have', () => {
@@ -74,6 +75,35 @@ test('validateRegistration does not require and clears medical_council_number wh
   );
   assert.equal(result.valid, true);
   assert.equal(result.data.medical_council_number, '');
+});
+
+test('validateRegistration requires organization_name when organization is Private Hospital and clears otherwise', () => {
+  const missingOrgName = validateRegistration(
+    makeValidRecord({ organization: 'Private Hospital', organization_name: '  ' }),
+    REFERENCE_DATE
+  );
+  assert.equal(missingOrgName.valid, false);
+  assert.equal(missingOrgName.errorCodes.organization_name, 'org_name_required');
+
+  const validPrivate = validateRegistration(
+    makeValidRecord({
+      organization: 'Private Hospital',
+      organization_name: 'Neak Tep Hospital',
+    }),
+    REFERENCE_DATE
+  );
+  assert.equal(validPrivate.valid, true);
+  assert.equal(validPrivate.data.organization_name, 'Neak Tep Hospital');
+
+  const clearedReferral = validateRegistration(
+    makeValidRecord({
+      organization: 'Siem Reap Referral Hospital',
+      organization_name: 'SHOULD-BE-CLEARED',
+    }),
+    REFERENCE_DATE
+  );
+  assert.equal(clearedReferral.valid, true);
+  assert.equal(clearedReferral.data.organization_name, '');
 });
 
 test('normalizeRegistrationInput maps legacy field variants cleanly', () => {

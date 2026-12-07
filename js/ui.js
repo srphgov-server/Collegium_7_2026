@@ -118,6 +118,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     'phone_number',
     'role',
     'organization',
+    'organization_name',
     'medical_certificate',
     'medical_council_number',
     'other',
@@ -227,7 +228,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
         <i class="bi bi-hospital me-1"></i><span data-form-i18n="secProfessional">${escapeHtml(t('secProfessional'))}</span>
       </div>
       <div class="row g-3">
-        <div class="col-12 col-md-6">
+        <div class="col-12">
           <label for="${prefix}_role" class="form-label fw-semibold">
             <span data-form-i18n="fieldRole">${escapeHtml(t('fieldRole'))}</span> <span class="text-danger">*</span>
           </label>
@@ -237,7 +238,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
           <div class="invalid-feedback" data-error-for="role"></div>
         </div>
 
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-5">
           <label for="${prefix}_organization" class="form-label fw-semibold">
             <span data-form-i18n="fieldOrganization">${escapeHtml(t('fieldOrganization'))}</span> <span class="text-danger">*</span>
           </label>
@@ -245,6 +246,32 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
             ${buildOptionsHtml(FIELD_OPTIONS.organizations, 'phOrganization', 'organization')}
           </select>
           <div class="invalid-feedback" data-error-for="organization"></div>
+        </div>
+
+        <div class="col-12 col-md-7">
+          <div class="p-3 border bg-body-tertiary council-field-box is-disabled-state" data-cond-box="organization_name">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+              <label for="${prefix}_organization_name" class="form-label fw-semibold mb-0">
+                <span data-form-i18n="fieldOrgName">${escapeHtml(t('fieldOrgName'))}</span>
+                <span class="text-danger d-none" data-cond-asterisk="organization_name">*</span>
+              </label>
+              <span class="badge text-bg-secondary" data-cond-badge="organization_name">${escapeHtml(t('badgeNotRequired'))}</span>
+            </div>
+            <input
+              type="text"
+              class="form-control"
+              id="${prefix}_organization_name"
+              name="organization_name"
+              maxlength="150"
+              placeholder="${escapeHtml(t('phOrgName'))}"
+              data-form-ph="phOrgName"
+              disabled
+            />
+            <div class="invalid-feedback" data-error-for="organization_name"></div>
+            <div class="form-text mt-1" data-cond-help="organization_name">
+              ${escapeHtml(t('orgNameHelpDefault'))}
+            </div>
+          </div>
         </div>
 
         <div class="col-12 col-md-5">
@@ -263,13 +290,13 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
         </div>
 
         <div class="col-12 col-md-7">
-          <div class="p-3 border bg-body-tertiary council-field-box is-disabled-state" data-council-box>
+          <div class="p-3 border bg-body-tertiary council-field-box is-disabled-state" data-cond-box="medical_council_number">
             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
               <label for="${prefix}_medical_council_number" class="form-label fw-semibold mb-0">
                 <span data-form-i18n="fieldCouncilNumber">${escapeHtml(t('fieldCouncilNumber'))}</span>
-                <span class="text-danger d-none" data-council-asterisk>*</span>
+                <span class="text-danger d-none" data-cond-asterisk="medical_council_number">*</span>
               </label>
-              <span class="badge text-bg-secondary" data-council-badge>${escapeHtml(t('badgeNotRequired'))}</span>
+              <span class="badge text-bg-secondary" data-cond-badge="medical_council_number">${escapeHtml(t('badgeNotRequired'))}</span>
             </div>
             <input
               type="text"
@@ -282,7 +309,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
               disabled
             />
             <div class="invalid-feedback" data-error-for="medical_council_number"></div>
-            <div class="form-text mt-1" data-council-help>
+            <div class="form-text mt-1" data-cond-help="medical_council_number">
               ${escapeHtml(t('councilHelpDefault'))}
             </div>
           </div>
@@ -320,35 +347,62 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
 
   const getFieldEl = (name) => container.querySelector(`[name="${name}"]`);
   const getErrorEl = (name) => container.querySelector(`[data-error-for="${name}"]`);
-  const councilBox = container.querySelector('[data-council-box]');
-  const councilBadge = container.querySelector('[data-council-badge]');
-  const councilAsterisk = container.querySelector('[data-council-asterisk]');
-  const councilHelp = container.querySelector('[data-council-help]');
   const otherCounter = container.querySelector('[data-other-counter]');
-  const certEl = getFieldEl('medical_certificate');
-  const councilEl = getFieldEl('medical_council_number');
   const otherEl = getFieldEl('other');
   const activeErrors = new Map();
 
-  function syncConditionalCouncilField() {
-    const hasCert = certEl.value === 'Have';
-    councilEl.disabled = !hasCert;
-    councilEl.required = hasCert;
-    councilBox.classList.toggle('is-disabled-state', !hasCert);
-    councilBox.classList.toggle('border-primary', hasCert);
-    councilAsterisk.classList.toggle('d-none', !hasCert);
+  const conditionalSpecs = [
+    {
+      triggerName: 'organization',
+      targetName: 'organization_name',
+      activeValue: 'Private Hospital',
+      inactiveValue: 'Siem Reap Referral Hospital',
+      helpActive: 'orgNameHelpPrivate',
+      helpInactive: 'orgNameHelpReferral',
+      helpDefault: 'orgNameHelpDefault',
+    },
+    {
+      triggerName: 'medical_certificate',
+      targetName: 'medical_council_number',
+      activeValue: 'Have',
+      inactiveValue: 'No have',
+      helpActive: 'councilHelpHave',
+      helpInactive: 'councilHelpNoHave',
+      helpDefault: 'councilHelpDefault',
+    },
+  ];
 
-    if (hasCert) {
-      councilBadge.textContent = t('badgeRequired');
-      councilBadge.className = 'badge text-bg-danger';
-      councilHelp.textContent = t('councilHelpHave');
+  function syncConditionalField(spec) {
+    const triggerEl = getFieldEl(spec.triggerName);
+    const targetEl = getFieldEl(spec.targetName);
+    const boxEl = container.querySelector(`[data-cond-box="${spec.targetName}"]`);
+    const badgeEl = container.querySelector(`[data-cond-badge="${spec.targetName}"]`);
+    const asteriskEl = container.querySelector(`[data-cond-asterisk="${spec.targetName}"]`);
+    const helpEl = container.querySelector(`[data-cond-help="${spec.targetName}"]`);
+
+    const isRequired = triggerEl.value === spec.activeValue;
+    targetEl.disabled = !isRequired;
+    targetEl.required = isRequired;
+    boxEl.classList.toggle('is-disabled-state', !isRequired);
+    boxEl.classList.toggle('border-primary', isRequired);
+    asteriskEl.classList.toggle('d-none', !isRequired);
+
+    if (isRequired) {
+      badgeEl.textContent = t('badgeRequired');
+      badgeEl.className = 'badge text-bg-danger';
+      helpEl.textContent = t(spec.helpActive);
     } else {
-      councilBadge.textContent =
-        certEl.value === 'No have' ? t('badgeNotRequired') : t('badgeConditional');
-      councilBadge.className = 'badge text-bg-secondary';
-      councilHelp.textContent =
-        certEl.value === 'No have' ? t('councilHelpNoHave') : t('councilHelpDefault');
-      clearFieldError('medical_council_number');
+      const isInactive = triggerEl.value === spec.inactiveValue;
+      badgeEl.textContent = isInactive ? t('badgeNotRequired') : t('badgeConditional');
+      badgeEl.className = 'badge text-bg-secondary';
+      helpEl.textContent = isInactive ? t(spec.helpInactive) : t(spec.helpDefault);
+      clearFieldError(spec.targetName);
+    }
+  }
+
+  function syncAllConditionalFields() {
+    for (const spec of conditionalSpecs) {
+      syncConditionalField(spec);
     }
   }
 
@@ -386,7 +440,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
       getFieldEl(name).value = record[name] ?? '';
     }
     clearValidation();
-    syncConditionalCouncilField();
+    syncAllConditionalFields();
     updateOtherCounter();
   }
 
@@ -416,7 +470,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
       getFieldEl(name).value = '';
     }
     clearValidation();
-    syncConditionalCouncilField();
+    syncAllConditionalFields();
     updateOtherCounter();
   }
 
@@ -443,7 +497,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
       t('phMedCert')
     );
 
-    syncConditionalCouncilField();
+    syncAllConditionalFields();
 
     // Re-translate any currently visible validation messages
     for (const [name, errInfo] of activeErrors.entries()) {
@@ -454,13 +508,17 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     }
   }
 
-  // Event bindings
-  certEl.addEventListener('change', () => {
-    syncConditionalCouncilField();
-    if (certEl.value === 'Have') {
-      councilEl.focus();
-    }
-  });
+  // Event bindings for conditional fields
+  for (const spec of conditionalSpecs) {
+    const triggerEl = getFieldEl(spec.triggerName);
+    const targetEl = getFieldEl(spec.targetName);
+    triggerEl.addEventListener('change', () => {
+      syncConditionalField(spec);
+      if (triggerEl.value === spec.activeValue) {
+        targetEl.focus();
+      }
+    });
+  }
 
   otherEl.addEventListener('input', updateOtherCounter);
 
@@ -481,7 +539,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     });
   }
 
-  syncConditionalCouncilField();
+  syncAllConditionalFields();
   updateOtherCounter();
 
   return {
@@ -490,7 +548,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     reset,
     clearValidation,
     applyValidationErrors,
-    syncConditionalCouncilField,
+    syncConditionalFields: syncAllConditionalFields,
     updateLanguage,
   };
 }
@@ -536,6 +594,24 @@ export function renderCertificateSummary(record) {
       ${escapeHtml(translateOption('medical_certificate', 'No have'))}
     </span>
   `;
+}
+
+/**
+ * Renders Organization display label and Private Hospital custom name when provided.
+ * @param {Record<string, string>} record
+ * @returns {string}
+ */
+export function renderOrganizationSummary(record) {
+  const orgLabel = translateOption('organization', record.organization);
+  if (record.organization === 'Private Hospital' && record.organization_name) {
+    return `
+      <div>
+        <div class="small fw-medium">${escapeHtml(orgLabel)}</div>
+        <div class="small text-body-secondary">${escapeHtml(record.organization_name)}</div>
+      </div>
+    `;
+  }
+  return `<span class="small fw-medium">${escapeHtml(orgLabel)}</span>`;
 }
 
 /**
@@ -645,7 +721,7 @@ export function renderDirectoryTableRows(tbody, pageRecords, selectedIds) {
           <td>${renderRoleBadge(rec.role)}</td>
           <td>${escapeHtml(translateOption('gender', rec.gender))}</td>
           <td>${renderCertificateSummary(rec)}</td>
-          <td><span class="small fw-medium">${escapeHtml(translateOption('organization', rec.organization))}</span></td>
+          <td>${renderOrganizationSummary(rec)}</td>
           <td class="text-nowrap">
             <a href="tel:${escapeHtml(rec.phone_number)}" class="text-decoration-none">
               ${escapeHtml(rec.phone_number)}
@@ -704,7 +780,7 @@ export function renderMobileCards(container, pageRecords, selectedIds) {
           </div>
 
           <div class="vstack gap-1 small mb-3">
-            <div><i class="bi bi-building me-1 text-body-secondary"></i>${escapeHtml(translateOption('organization', rec.organization))}</div>
+            <div class="d-flex align-items-start gap-1"><i class="bi bi-building text-body-secondary"></i>${renderOrganizationSummary(rec)}</div>
             <div>
               <i class="bi bi-telephone me-1 text-body-secondary"></i>
               <a href="tel:${escapeHtml(rec.phone_number)}" class="text-decoration-none">${escapeHtml(rec.phone_number)}</a>
@@ -753,6 +829,12 @@ export function renderRecordDetailsHtml(record) {
     [t('detailGender'), escapeHtml(translateOption('gender', record.gender))],
     [t('detailRole'), renderRoleBadge(record.role)],
     [t('detailOrg'), escapeHtml(translateOption('organization', record.organization))],
+    [
+      t('detailOrgName'),
+      record.organization === 'Private Hospital'
+        ? `<strong>${escapeHtml(record.organization_name || '—')}</strong>`
+        : `<span class="text-body-secondary">${escapeHtml(t('detailOrgNameNotReq'))}</span>`,
+    ],
     [
       t('detailMedCert'),
       escapeHtml(translateOption('medical_certificate', record.medical_certificate)),
@@ -894,7 +976,7 @@ export function renderAnalyticsBreakdowns(container, records) {
                     <td><span class="id-pill">${escapeHtml(rec.id)}</span></td>
                     <td class="fw-medium">${escapeHtml(`${rec.first_name} ${rec.last_name}`)}</td>
                     <td>${renderRoleBadge(rec.role)}</td>
-                    <td class="small">${escapeHtml(translateOption('organization', rec.organization))}</td>
+                    <td>${renderOrganizationSummary(rec)}</td>
                     <td>${renderCertificateSummary(rec)}</td>
                     <td class="small text-body-secondary">${escapeHtml(formatTimestampDisplay(rec.created_at, lang))}</td>
                   </tr>
