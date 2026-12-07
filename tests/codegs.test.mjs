@@ -251,4 +251,9 @@ test('all DOM element IDs referenced in app.js and ui.js exist in index.html', (
   }
 
   assert.deepEqual(missingIds, []);
+  assert.ok(html.includes('id="view-register"'));
+  assert.ok(html.includes('id="view-directory"'));
+  assert.ok(html.includes('id="view-analytics"'));
+  assert.equal(html.includes('id="view-setup"'), false);
+  assert.equal(html.includes('data-tab="setup"'), false);
 });

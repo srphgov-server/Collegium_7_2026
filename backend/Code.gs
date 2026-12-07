@@ -8,7 +8,7 @@
  * 4. Click Deploy -> New deployment -> Select type: Web app.
  * 5. Set "Execute as": Me, and "Who has access": Anyone.
  * 6. Click Deploy, authorize permissions, and copy the Web App URL (/exec).
- * 7. Paste the Web App URL into the app's "Sheet Setup" tab or `js/config.js`.
+ * 7. Paste the Web App URL into `APP_CONFIG.googleScriptUrl` in `js/config.js`.
  */
 
 const SHEET_NAME = 'Registrations';

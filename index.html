@@ -47,16 +47,15 @@
             </a>
 
             <div class="d-flex align-items-center gap-2 order-lg-3">
-              <button
-                type="button"
-                id="connectionStatusBtn"
-                class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2"
+              <span
+                id="connectionStatusBadge"
+                class="badge rounded-pill bg-body-tertiary text-body border d-flex align-items-center gap-2 px-2 py-2"
                 data-i18n-title="connTitle"
                 title="Database connection status"
               >
                 <span id="connectionDot" class="status-dot bg-warning"></span>
-                <span id="connectionLabel" class="d-none d-sm-inline">Local Mode</span>
-              </button>
+                <span id="connectionLabel" class="d-none d-sm-inline fw-medium">Local Mode</span>
+              </span>
 
               <button
                 type="button"
@@ -142,16 +141,6 @@
                     <i class="bi bi-bar-chart-line me-1"></i><span data-i18n="navAnalytics">Analytics</span>
                   </button>
                 </li>
-                <li class="nav-item" role="presentation">
-                  <button
-                    class="nav-link w-100 text-start"
-                    data-tab="setup"
-                    type="button"
-                    role="tab"
-                  >
-                    <i class="bi bi-file-earmark-spreadsheet me-1"></i><span data-i18n="navSetup">Sheet Setup</span>
-                  </button>
-                </li>
               </ul>
             </div>
           </div>
@@ -164,19 +153,13 @@
           <!-- Connection Notice Banner (shown in Local Storage mode) -->
           <div
             id="localModeBanner"
-            class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4 no-print"
+            class="alert alert-warning d-flex align-items-start align-items-md-center gap-2 mb-4 no-print"
             role="status"
           >
-            <div class="d-flex align-items-start align-items-md-center gap-2">
-              <i class="bi bi-info-circle-fill fs-5 mt-1 mt-md-0"></i>
-              <div class="small" data-i18n-html="localBannerHtml">
-                <strong>Running in Local Browser Mode.</strong> Records are saved in this browser until
-                you connect your Google Sheet Web App URL.
-              </div>
+            <i class="bi bi-info-circle-fill fs-5 mt-1 mt-md-0"></i>
+            <div class="small" data-i18n-html="localBannerHtml">
+              <strong>Running in Local Browser Mode.</strong> Records are saved in this browser.
             </div>
-            <button type="button" class="btn btn-sm btn-dark text-nowrap" id="openSetupFromBannerBtn" data-i18n="localBannerBtn">
-              Connect Google Sheets
-            </button>
           </div>
 
           <!-- TAB 1: REGISTER -->
@@ -424,114 +407,6 @@
           <section id="view-analytics" class="tab-view d-none">
             <div class="row g-3 mb-4" id="analyticsKpiRow"></div>
             <div class="row g-4" id="analyticsBreakdowns"></div>
-          </section>
-
-          <!-- TAB 4: SHEET & GITHUB SETUP -->
-          <section id="view-setup" class="tab-view d-none">
-            <div class="row g-4">
-              <div class="col-12 col-lg-6">
-                <div class="app-card p-3 p-md-4 h-100">
-                  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                    <h1 class="h4 fw-bold mb-0">
-                      <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i><span data-i18n="setupTitle">Google Sheets Database</span>
-                    </h1>
-                    <span class="badge text-bg-secondary" id="setupStatusBadge">Local Mode</span>
-                  </div>
-                  <p class="text-body-secondary small" data-i18n="setupDesc">
-                    Connect this app to your Google Sheet using a Google Apps Script Web App URL.
-                    Once connected, every registration, update, and deletion is stored directly in
-                    your Google Sheet.
-                  </p>
-
-                  <form id="sheetConfigForm" class="vstack gap-3">
-                    <div>
-                      <label for="scriptUrlInput" class="form-label fw-semibold small" data-i18n="setupUrlLabel">
-                        Google Apps Script Web App URL
-                      </label>
-                      <input
-                        type="url"
-                        id="scriptUrlInput"
-                        class="form-control"
-                        placeholder="https://script.google.com/macros/s/.../exec"
-                      />
-                      <div class="form-text" data-i18n-html="setupUrlHelpHtml">
-                        Saved in your browser for testing. For public GitHub Pages hosting, also paste
-                        it into <code>js/config.js</code>.
-                      </div>
-                    </div>
-
-                    <div id="connectionTestResult" class="d-none"></div>
-
-                    <div class="d-flex flex-wrap gap-2">
-                      <button type="button" class="btn btn-outline-primary" id="testConnectionBtn">
-                        <i class="bi bi-plug me-1"></i><span data-i18n="testConnBtn">Test Connection</span>
-                      </button>
-                      <button type="submit" class="btn btn-brand" id="saveConnectionBtn">
-                        <i class="bi bi-check2 me-1"></i><span data-i18n="saveConnBtn">Save &amp; Connect</span>
-                      </button>
-                      <button type="button" class="btn btn-outline-danger d-none" id="disconnectSheetsBtn">
-                        <i class="bi bi-x-circle me-1"></i><span data-i18n="useLocalBtn">Use Local Mode</span>
-                      </button>
-                    </div>
-                  </form>
-
-                  <div id="localSyncPanel" class="alert alert-info mt-4 mb-0 d-none">
-                    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
-                      <div class="small" id="localSyncMessage">
-                        0 local record(s) found in browser storage.
-                      </div>
-                      <button type="button" class="btn btn-sm btn-primary text-nowrap" id="syncLocalNowBtn">
-                        <i class="bi bi-cloud-upload me-1"></i><span data-i18n="syncNowBtn">Sync to Sheet</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="col-12 col-lg-6">
-                <div class="app-card p-3 p-md-4 h-100">
-                  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                    <h2 class="h5 fw-bold mb-0">
-                      <i class="bi bi-code-slash text-primary me-2"></i><span data-i18n="guideTitle">Apps Script &amp; GitHub Guide</span>
-                    </h2>
-                    <div class="d-flex gap-2">
-                      <button type="button" class="btn btn-sm btn-outline-primary" id="copyAppsScriptBtn">
-                        <i class="bi bi-clipboard me-1"></i><span data-i18n="copyCodeBtn">Copy Code.gs</span>
-                      </button>
-                      <button type="button" class="btn btn-sm btn-outline-secondary" id="downloadAppsScriptBtn">
-                        <i class="bi bi-download me-1"></i><span data-i18n="downloadBtn">Download</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <ol class="small ps-3 mb-3 vstack gap-2" data-i18n-html="guideStepsHtml">
-                    <li>
-                      Create a new Google Sheet in Google Drive and open
-                      <strong>Extensions &rarr; Apps Script</strong>.
-                    </li>
-                    <li>
-                      Click <strong>Copy Code.gs</strong> above, replace the code in Apps Script, and
-                      save.
-                    </li>
-                    <li>
-                      Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>. Set
-                      <em>Execute as: Me</em> and <em>Who has access: Anyone</em>.
-                    </li>
-                    <li>
-                      Authorize the script, copy the <code>/exec</code> Web App URL, and connect it on
-                      the left.
-                    </li>
-                    <li>
-                      For GitHub hosting: set <code>googleScriptUrl</code> in
-                      <code>js/config.js</code>, push to GitHub, and enable GitHub Pages
-                      (workflow included in <code>.github/workflows/pages.yml</code>).
-                    </li>
-                  </ol>
-
-                  <pre class="code-preview bg-body-tertiary p-3 mb-0"><code id="appsScriptPreview">Loading backend/Code.gs...</code></pre>
-                </div>
-              </div>
-            </div>
           </section>
         </div>
       </main>

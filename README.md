@@ -51,7 +51,7 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
    - **Execute as**: `Me`
    - **Who has access**: `Anyone`
 6. Click **Deploy**, authorize the script when prompted, and copy the **Web app URL** (ends with `/exec`).
-7. Test it immediately in the app's **Sheet Setup** tab, or paste the URL into `APP_CONFIG.googleScriptUrl` inside [`js/config.js`](js/config.js) so all GitHub Pages visitors connect automatically.
+7. Paste the URL into `APP_CONFIG.googleScriptUrl` inside [`js/config.js`](js/config.js) so the app and GitHub Pages visitors connect directly to your Google Sheet.
 
 ## Setup Step 2: Host on GitHub Pages
 

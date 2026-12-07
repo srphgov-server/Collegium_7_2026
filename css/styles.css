@@ -194,14 +194,6 @@ textarea.form-control {
   background-color: var(--bs-body-bg);
 }
 
-.code-preview {
-  max-height: 320px;
-  overflow: auto;
-  font-size: 0.8rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--brand-card-border);
-}
-
 .status-dot {
   width: 8px;
   height: 8px;

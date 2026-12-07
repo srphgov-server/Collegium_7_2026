@@ -13,9 +13,7 @@ import {
   getActiveScriptConfig,
   listRegistrations,
   readLocalRecords,
-  saveScriptUrl,
   syncLocalRecordsToSheets,
-  testGoogleSheetsConnection,
   updateRegistration,
 } from './storage.js';
 import {
@@ -64,7 +62,6 @@ const state = {
   lastSuccessRecord: null,
   lastSuccessMode: 'local',
   pendingDuplicateAction: null,
-  appsScriptSource: '',
 };
 
 // DOM references
@@ -76,16 +73,13 @@ const dom = {
     register: document.getElementById('view-register'),
     directory: document.getElementById('view-directory'),
     analytics: document.getElementById('view-analytics'),
-    setup: document.getElementById('view-setup'),
   },
   navRecordCount: document.getElementById('navRecordCount'),
-  connectionStatusBtn: document.getElementById('connectionStatusBtn'),
   connectionDot: document.getElementById('connectionDot'),
   connectionLabel: document.getElementById('connectionLabel'),
   syncHeaderBtn: document.getElementById('syncHeaderBtn'),
   syncHeaderCount: document.getElementById('syncHeaderCount'),
   localModeBanner: document.getElementById('localModeBanner'),
-  openSetupFromBannerBtn: document.getElementById('openSetupFromBannerBtn'),
   langSwitcherBtns: document.querySelectorAll('#langSwitcher [data-lang]'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   themeToggleIcon: document.getElementById('themeToggleIcon'),
@@ -132,21 +126,6 @@ const dom = {
   // Analytics
   analyticsKpiRow: document.getElementById('analyticsKpiRow'),
   analyticsBreakdowns: document.getElementById('analyticsBreakdowns'),
-
-  // Setup
-  setupStatusBadge: document.getElementById('setupStatusBadge'),
-  sheetConfigForm: document.getElementById('sheetConfigForm'),
-  scriptUrlInput: document.getElementById('scriptUrlInput'),
-  connectionTestResult: document.getElementById('connectionTestResult'),
-  testConnectionBtn: document.getElementById('testConnectionBtn'),
-  saveConnectionBtn: document.getElementById('saveConnectionBtn'),
-  disconnectSheetsBtn: document.getElementById('disconnectSheetsBtn'),
-  localSyncPanel: document.getElementById('localSyncPanel'),
-  localSyncMessage: document.getElementById('localSyncMessage'),
-  syncLocalNowBtn: document.getElementById('syncLocalNowBtn'),
-  copyAppsScriptBtn: document.getElementById('copyAppsScriptBtn'),
-  downloadAppsScriptBtn: document.getElementById('downloadAppsScriptBtn'),
-  appsScriptPreview: document.getElementById('appsScriptPreview'),
 
   // Modals & Print
   printSlipArea: document.getElementById('printSlipArea'),
@@ -316,7 +295,7 @@ function switchTab(tabName, updateHash = true) {
 
 /* ---------------- Connection Status & Sync ---------------- */
 function updateConnectionIndicators() {
-  const { url, source } = getActiveScriptConfig();
+  const { url } = getActiveScriptConfig();
   const isConnected = Boolean(url);
   const localCount = readLocalRecords().length;
 
@@ -324,25 +303,10 @@ function updateConnectionIndicators() {
   dom.connectionLabel.textContent = isConnected ? t('connSheets') : t('connLocal');
   dom.localModeBanner.classList.toggle('d-none', isConnected);
 
-  dom.setupStatusBadge.textContent = isConnected
-    ? source === 'config'
-      ? t('setupBadgeConfig')
-      : t('setupBadgeBrowser')
-    : t('setupBadgeLocal');
-  dom.setupStatusBadge.className = `badge ${isConnected ? 'text-bg-success' : 'text-bg-secondary'}`;
-
-  dom.disconnectSheetsBtn.classList.toggle('d-none', source !== 'localStorage');
-  if (url && !dom.scriptUrlInput.value) {
-    dom.scriptUrlInput.value = url;
-  }
-
   const showSync = isConnected && localCount > 0;
   dom.syncHeaderBtn.classList.toggle('d-none', !showSync);
   dom.syncHeaderBtn.classList.toggle('d-flex', showSync);
   dom.syncHeaderCount.textContent = String(localCount);
-
-  dom.localSyncPanel.classList.toggle('d-none', !showSync);
-  dom.localSyncMessage.innerHTML = t('syncNoticeHtml', { count: localCount });
 }
 
 /* ---------------- Data Loading ---------------- */
@@ -718,20 +682,6 @@ function openDeleteModal(id) {
   modals.deleteConfirm.show();
 }
 
-/* ---------------- Apps Script Preview Loader ---------------- */
-async function loadAppsScriptPreview() {
-  try {
-    const res = await fetch('./backend/Code.gs');
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    state.appsScriptSource = text;
-    dom.appsScriptPreview.textContent = text;
-  } catch {
-    dom.appsScriptPreview.textContent =
-      'Open backend/Code.gs in the repository to copy the Google Apps Script code.';
-  }
-}
-
 /* ---------------- Event Listeners ---------------- */
 function bindEvents() {
   dom.brandTitle.textContent = APP_CONFIG.appName;
@@ -750,8 +700,6 @@ function bindEvents() {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  dom.connectionStatusBtn.addEventListener('click', () => switchTab('setup'));
-  dom.openSetupFromBannerBtn.addEventListener('click', () => switchTab('setup'));
   dom.goToRegisterBtn.addEventListener('click', () => switchTab('register'));
 
   // Create Form Submit
@@ -1025,61 +973,8 @@ function bindEvents() {
     window.print();
   });
 
-  // Google Sheets Setup Actions
-  dom.testConnectionBtn.addEventListener('click', async () => {
-    const url = dom.scriptUrlInput.value.trim();
-    dom.testConnectionBtn.disabled = true;
-    dom.connectionTestResult.className = 'alert alert-info small mb-0';
-    dom.connectionTestResult.textContent = t('testingConnMsg');
-
-    try {
-      const info = await testGoogleSheetsConnection(url);
-      dom.connectionTestResult.className = 'alert alert-success small mb-0';
-      dom.connectionTestResult.textContent = t('connSuccessMsg', {
-        sheet: info.sheetName,
-        count: info.totalRecords ?? 0,
-      });
-    } catch (err) {
-      dom.connectionTestResult.className = 'alert alert-danger small mb-0';
-      dom.connectionTestResult.textContent = err.message || t('connFailMsg');
-    } finally {
-      dom.testConnectionBtn.disabled = false;
-    }
-  });
-
-  dom.sheetConfigForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const url = dom.scriptUrlInput.value.trim();
-    try {
-      saveScriptUrl(url);
-      dom.connectionTestResult.className = 'alert alert-success small mb-0';
-      dom.connectionTestResult.textContent = url ? t('urlSavedMsg') : t('switchedLocalMsg');
-      await loadRecords();
-      showToast({
-        title: url ? t('toastSheetsConnectedTitle') : t('toastLocalActiveTitle'),
-        message: url ? t('toastSheetsConnectedMsg') : t('toastLocalActiveMsg'),
-        variant: 'success',
-      });
-    } catch (err) {
-      dom.connectionTestResult.className = 'alert alert-danger small mb-0';
-      dom.connectionTestResult.textContent = err.message;
-    }
-  });
-
-  dom.disconnectSheetsBtn.addEventListener('click', async () => {
-    saveScriptUrl('');
-    dom.scriptUrlInput.value = APP_CONFIG.googleScriptUrl || '';
-    dom.connectionTestResult.className = 'd-none';
-    await loadRecords();
-    showToast({
-      title: t('toastDisconnectedTitle'),
-      message: t('toastDisconnectedMsg'),
-      variant: 'info',
-    });
-  });
-
-  const handleSyncLocal = async () => {
-    dom.syncLocalNowBtn.disabled = true;
+  dom.syncHeaderBtn.addEventListener('click', async () => {
+    dom.syncHeaderBtn.disabled = true;
     try {
       const res = await syncLocalRecordsToSheets();
       await loadRecords({ silent: true });
@@ -1095,41 +990,8 @@ function bindEvents() {
         variant: 'danger',
       });
     } finally {
-      dom.syncLocalNowBtn.disabled = false;
+      dom.syncHeaderBtn.disabled = false;
     }
-  };
-
-  dom.syncLocalNowBtn.addEventListener('click', handleSyncLocal);
-  dom.syncHeaderBtn.addEventListener('click', () => switchTab('setup'));
-
-  dom.copyAppsScriptBtn.addEventListener('click', async () => {
-    if (!state.appsScriptSource) {
-      showToast({
-        title: t('toastCopyUnavailableTitle'),
-        message: t('toastCopyUnavailableMsg'),
-        variant: 'warning',
-      });
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(state.appsScriptSource);
-      showToast({
-        title: t('toastCopiedTitle'),
-        message: t('toastCopiedMsg'),
-        variant: 'success',
-      });
-    } catch {
-      showToast({
-        title: t('toastCopyFailTitle'),
-        message: t('toastCopyFailMsg'),
-        variant: 'warning',
-      });
-    }
-  });
-
-  dom.downloadAppsScriptBtn.addEventListener('click', () => {
-    if (!state.appsScriptSource) return;
-    triggerDownload(state.appsScriptSource, 'Code.gs', 'text/plain;charset=utf-8;');
   });
 }
 
@@ -1147,7 +1009,7 @@ async function init() {
   }
 
   updateConnectionIndicators();
-  await Promise.all([loadRecords({ silent: true }), loadAppsScriptPreview()]);
+  await loadRecords({ silent: true });
 }
 
 init();

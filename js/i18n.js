@@ -12,7 +12,6 @@ export const TRANSLATIONS = Object.freeze({
     navRegister: 'Register',
     navDirectory: 'Directory',
     navAnalytics: 'Analytics',
-    navSetup: 'Sheet Setup',
     connSheets: 'Google Sheets',
     connLocal: 'Local Mode',
     connTitle: 'Database connection status',
@@ -22,8 +21,7 @@ export const TRANSLATIONS = Object.freeze({
 
     // Local Banner
     localBannerHtml:
-      '<strong>Running in Local Browser Mode.</strong> Records are saved in this browser until you connect your Google Sheet Web App URL.',
-    localBannerBtn: 'Connect Google Sheets',
+      '<strong>Running in Local Browser Mode.</strong> Records are saved in this browser.',
 
     // Registration Form
     registerHeading: 'Participant Registration',
@@ -183,38 +181,6 @@ export const TRANSLATIONS = Object.freeze({
     thParticipant: 'Participant',
     thRecorded: 'Recorded',
 
-    // Setup Tab
-    setupTitle: 'Google Sheets Database',
-    setupBadgeLocal: 'Local Mode',
-    setupBadgeConfig: 'Connected (config.js)',
-    setupBadgeBrowser: 'Connected (Browser)',
-    setupDesc:
-      'Connect this app to your Google Sheet using a Google Apps Script Web App URL. Once connected, every registration, update, and deletion is stored directly in your Google Sheet.',
-    setupUrlLabel: 'Google Apps Script Web App URL',
-    setupUrlHelpHtml:
-      'Saved in your browser for testing. For public GitHub Pages hosting, also paste it into <code>js/config.js</code>.',
-    testConnBtn: 'Test Connection',
-    saveConnBtn: 'Save & Connect',
-    useLocalBtn: 'Use Local Mode',
-    syncNoticeHtml:
-      '<strong id="localSyncCountLabel">{count} local record(s)</strong> found in browser storage. Push them to your Google Sheet now.',
-    syncNowBtn: 'Sync to Sheet',
-    guideTitle: 'Apps Script & GitHub Guide',
-    copyCodeBtn: 'Copy Code.gs',
-    downloadBtn: 'Download',
-    guideStepsHtml: `
-      <li>Create a new Google Sheet in Google Drive and open <strong>Extensions &rarr; Apps Script</strong>.</li>
-      <li>Click <strong>Copy Code.gs</strong> above, replace the code in Apps Script, and save.</li>
-      <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>. Set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>.</li>
-      <li>Authorize the script, copy the <code>/exec</code> Web App URL, and connect it on the left.</li>
-      <li>For GitHub hosting: set <code>googleScriptUrl</code> in <code>js/config.js</code>, push to GitHub, and enable GitHub Pages (workflow included in <code>.github/workflows/pages.yml</code>).</li>
-    `,
-    testingConnMsg: 'Testing connection to Google Apps Script...',
-    connSuccessMsg: 'Connected! Sheet "{sheet}" has {count} record(s).',
-    connFailMsg: 'Connection test failed.',
-    urlSavedMsg: 'Google Sheets URL saved. Loading records...',
-    switchedLocalMsg: 'Switched to Local Browser Mode.',
-
     // Details & Modals
     detailId: 'Registration ID',
     detailFullName: 'Full Name',
@@ -277,22 +243,10 @@ export const TRANSLATIONS = Object.freeze({
     toastExportJsonTitle: 'Exported JSON',
     toastExportCountMsg: 'Downloaded {count} record(s).',
     toastExportSelectedMsg: 'Downloaded {count} selected record(s).',
-    toastSheetsConnectedTitle: 'Google Sheets Connected',
-    toastSheetsConnectedMsg: 'All registrations now sync directly with your Google Sheet.',
-    toastLocalActiveTitle: 'Local Mode Active',
-    toastLocalActiveMsg: 'Using browser local storage.',
-    toastDisconnectedTitle: 'Disconnected',
-    toastDisconnectedMsg: 'Switched back to Local Browser Mode.',
     toastSyncCompleteTitle: 'Sync Complete',
     toastSyncCompleteMsg: 'Uploaded {count} local record(s) to Google Sheets.',
     toastSyncFailTitle: 'Sync Failed',
     toastSyncFailMsg: 'Unable to sync local records.',
-    toastCopyUnavailableTitle: 'Unavailable',
-    toastCopyUnavailableMsg: 'Serve the app over HTTP or open backend/Code.gs directly.',
-    toastCopiedTitle: 'Copied Code.gs',
-    toastCopiedMsg: 'Google Apps Script backend copied to clipboard.',
-    toastCopyFailTitle: 'Copy Failed',
-    toastCopyFailMsg: 'Clipboard access was blocked by browser.',
   },
   km: {
     pageTitle: 'Collegium 7 · ២០២៦ — ប្រព័ន្ធចុះឈ្មោះ',
@@ -305,7 +259,6 @@ export const TRANSLATIONS = Object.freeze({
     navRegister: 'ចុះឈ្មោះ',
     navDirectory: 'បញ្ជីឈ្មោះ',
     navAnalytics: 'ស្ថិតិ និងវិភាគ',
-    navSetup: 'ភ្ជាប់ Sheet',
     connSheets: 'Google Sheets',
     connLocal: 'ទិន្នន័យក្នុងកម្មវិធី',
     connTitle: 'ស្ថានភាពការភ្ជាប់មូលដ្ឋានទិន្នន័យ',
@@ -315,8 +268,7 @@ export const TRANSLATIONS = Object.freeze({
 
     // Local Banner
     localBannerHtml:
-      '<strong>កំពុងដំណើរការក្នុងកម្មវិធីរុករក (Local Mode)។</strong> ទិន្នន័យត្រូវបានរក្សាទុកក្នុងកម្មវិធីរុករកនេះ រហូតដល់អ្នកភ្ជាប់តំណ Google Sheet Web App URL។',
-    localBannerBtn: 'ភ្ជាប់ Google Sheets',
+      '<strong>កំពុងដំណើរការក្នុងកម្មវិធីរុករក (Local Mode)។</strong> ទិន្នន័យត្រូវបានរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។',
 
     // Registration Form
     registerHeading: 'ទម្រង់ចុះឈ្មោះអ្នកចូលរួម',
@@ -476,38 +428,6 @@ export const TRANSLATIONS = Object.freeze({
     thParticipant: 'អ្នកចូលរួម',
     thRecorded: 'បានកត់ត្រា',
 
-    // Setup Tab
-    setupTitle: 'មូលដ្ឋានទិន្នន័យ Google Sheets',
-    setupBadgeLocal: 'Local Mode',
-    setupBadgeConfig: 'បានភ្ជាប់ (config.js)',
-    setupBadgeBrowser: 'បានភ្ជាប់ (Browser)',
-    setupDesc:
-      'ភ្ជាប់កម្មវិធីនេះទៅ Google Sheet របស់អ្នកតាមរយៈ Google Apps Script Web App URL។ នៅពេលភ្ជាប់រួច រាល់ការចុះឈ្មោះ ការកែប្រែ និងការលុបនឹងត្រូវបានរក្សាទុកផ្ទាល់ក្នុង Google Sheet របស់អ្នក។',
-    setupUrlLabel: 'តំណ Google Apps Script Web App URL',
-    setupUrlHelpHtml:
-      'រក្សាទុកក្នុងកម្មវិធីរុករកសម្រាប់សាកល្បង។ សម្រាប់ការបង្ហោះលើ GitHub Pages សូមដាក់តំណនេះក្នុង <code>js/config.js</code> ផងដែរ។',
-    testConnBtn: 'សាកល្បងការភ្ជាប់',
-    saveConnBtn: 'រក្សាទុក និងភ្ជាប់',
-    useLocalBtn: 'ប្រើទិន្នន័យក្នុងកម្មវិធី',
-    syncNoticeHtml:
-      'រកឃើញ <strong id="localSyncCountLabel">{count} ទិន្នន័យក្នុងកម្មវិធី</strong>។ បញ្ជូនពួកវាទៅ Google Sheet របស់អ្នកឥឡូវនេះ។',
-    syncNowBtn: 'បញ្ជូនទៅ Sheet',
-    guideTitle: 'មគ្គុទ្ទេសក៍ Apps Script និង GitHub',
-    copyCodeBtn: 'ចម្លង Code.gs',
-    downloadBtn: 'ទាញយក',
-    guideStepsHtml: `
-      <li>បង្កើត Google Sheet ថ្មីក្នុង Google Drive ហើយបើក <strong>Extensions &rarr; Apps Script</strong>។</li>
-      <li>ចុច <strong>ចម្លង Code.gs</strong> ខាងលើ ជំនួសកូដក្នុង Apps Script រួចរក្សាទុក។</li>
-      <li>ចុច <strong>Deploy &rarr; New deployment &rarr; Web app</strong>។ កំណត់ <em>Execute as: Me</em> និង <em>Who has access: Anyone</em>។</li>
-      <li>អនុញ្ញាតសិទ្ធិ ចម្លងតំណ <code>/exec</code> Web App URL រួចភ្ជាប់នៅខាងឆ្វេង។</li>
-      <li>សម្រាប់ GitHub hosting៖ កំណត់ <code>googleScriptUrl</code> ក្នុង <code>js/config.js</code> រួច push ទៅ GitHub និងបើក GitHub Pages។</li>
-    `,
-    testingConnMsg: 'កំពុងសាកល្បងការភ្ជាប់ទៅ Google Apps Script...',
-    connSuccessMsg: 'ភ្ជាប់ជោគជ័យ! Sheet "{sheet}" មាន {count} ទិន្នន័យ។',
-    connFailMsg: 'ការសាកល្បងភ្ជាប់បានបរាជ័យ។',
-    urlSavedMsg: 'បានរក្សាទុក Google Sheets URL។ កំពុងផ្ទុកទិន្នន័យ...',
-    switchedLocalMsg: 'បានប្ដូរទៅ Local Browser Mode។',
-
     // Details & Modals
     detailId: 'លេខសម្គាល់ចុះឈ្មោះ',
     detailFullName: 'ឈ្មោះពេញ',
@@ -570,22 +490,10 @@ export const TRANSLATIONS = Object.freeze({
     toastExportJsonTitle: 'បាននាំចេញ JSON',
     toastExportCountMsg: 'បានទាញយកទិន្នន័យចំនួន {count}។',
     toastExportSelectedMsg: 'បានទាញយកទិន្នន័យដែលជ្រើសចំនួន {count}។',
-    toastSheetsConnectedTitle: 'បានភ្ជាប់ Google Sheets',
-    toastSheetsConnectedMsg: 'រាល់ការចុះឈ្មោះឥឡូវនេះភ្ជាប់ផ្ទាល់ទៅ Google Sheet របស់អ្នក។',
-    toastLocalActiveTitle: 'Local Mode កំពុងដំណើរការ',
-    toastLocalActiveMsg: 'កំពុងប្រើទិន្នន័យក្នុងកម្មវិធីរុករក។',
-    toastDisconnectedTitle: 'បានផ្តាច់ការភ្ជាប់',
-    toastDisconnectedMsg: 'បានត្រឡប់ទៅ Local Browser Mode វិញ។',
     toastSyncCompleteTitle: 'បញ្ជូនទិន្នន័យជោគជ័យ',
     toastSyncCompleteMsg: 'បានបញ្ជូនទិន្នន័យចំនួន {count} ទៅ Google Sheets។',
     toastSyncFailTitle: 'បញ្ជូនទិន្នន័យបរាជ័យ',
     toastSyncFailMsg: 'មិនអាចបញ្ជូនទិន្នន័យក្នុងកម្មវិធីទៅ Google Sheets បានទេ។',
-    toastCopyUnavailableTitle: 'មិនអាចប្រើបាន',
-    toastCopyUnavailableMsg: 'សូមបើកកម្មវិធីតាម HTTP ឬបើកឯកសារ backend/Code.gs ដោយផ្ទាល់។',
-    toastCopiedTitle: 'បានចម្លង Code.gs',
-    toastCopiedMsg: 'បានចម្លងកូដ Google Apps Script ទៅកាន់ក្ដារតម្បៀតខ្ទាស់។',
-    toastCopyFailTitle: 'ចម្លងបរាជ័យ',
-    toastCopyFailMsg: 'កម្មវិធីរុករកបានបិទសិទ្ធិចម្លងទិន្នន័យ។',
   },
 });
 
