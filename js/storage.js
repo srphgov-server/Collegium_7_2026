@@ -182,6 +182,7 @@ export async function createRegistration(rawInput) {
   if (!validation.valid) {
     const error = new Error('Please fix the highlighted form errors.');
     error.fieldErrors = validation.errors;
+    error.errorCodes = validation.errorCodes;
     throw error;
   }
 
@@ -224,6 +225,7 @@ export async function updateRegistration(id, rawInput) {
   if (!validation.valid) {
     const error = new Error('Please fix the highlighted form errors.');
     error.fieldErrors = validation.errors;
+    error.errorCodes = validation.errorCodes;
     throw error;
   }
 

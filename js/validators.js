@@ -82,77 +82,118 @@ export function isValidCalendarDate(dateStr) {
 export function validateRegistration(raw, referenceDate = new Date()) {
   const data = normalizeRegistrationInput(raw);
   const errors = {};
+  const errorCodes = {};
   const todayIso = toIsoDateString(referenceDate);
 
+  const setError = (field, code, message) => {
+    errors[field] = message;
+    errorCodes[field] = code;
+  };
+
   if (!data.first_name) {
-    errors.first_name = 'First name is required.';
+    setError('first_name', 'first_name_required', 'First name is required.');
   } else if (data.first_name.length > NAME_MAX_LENGTH) {
-    errors.first_name = `First name must be ${NAME_MAX_LENGTH} characters or fewer.`;
+    setError(
+      'first_name',
+      'first_name_max',
+      `First name must be ${NAME_MAX_LENGTH} characters or fewer.`
+    );
   }
 
   if (!data.last_name) {
-    errors.last_name = 'Last name is required.';
+    setError('last_name', 'last_name_required', 'Last name is required.');
   } else if (data.last_name.length > NAME_MAX_LENGTH) {
-    errors.last_name = `Last name must be ${NAME_MAX_LENGTH} characters or fewer.`;
+    setError(
+      'last_name',
+      'last_name_max',
+      `Last name must be ${NAME_MAX_LENGTH} characters or fewer.`
+    );
   }
 
   if (!data.date_of_birth) {
-    errors.date_of_birth = 'Date of birth is required.';
+    setError('date_of_birth', 'dob_required', 'Date of birth is required.');
   } else if (!isValidCalendarDate(data.date_of_birth)) {
-    errors.date_of_birth = 'Enter a valid calendar date (YYYY-MM-DD).';
+    setError('date_of_birth', 'dob_invalid', 'Enter a valid calendar date (YYYY-MM-DD).');
   } else if (data.date_of_birth < MIN_DOB) {
-    errors.date_of_birth = `Date of birth must be on or after ${MIN_DOB}.`;
+    setError(
+      'date_of_birth',
+      'dob_min',
+      `Date of birth must be on or after ${MIN_DOB}.`
+    );
   } else if (data.date_of_birth > todayIso) {
-    errors.date_of_birth = 'Date of birth cannot be in the future.';
+    setError('date_of_birth', 'dob_future', 'Date of birth cannot be in the future.');
   }
 
   if (!FIELD_OPTIONS.roles.includes(data.role)) {
-    errors.role = 'Please select a valid role.';
+    setError('role', 'role_invalid', 'Please select a valid role.');
   }
 
   if (!FIELD_OPTIONS.genders.includes(data.gender)) {
-    errors.gender = 'Please select a valid gender.';
+    setError('gender', 'gender_invalid', 'Please select a valid gender.');
   }
 
   if (!FIELD_OPTIONS.medicalCertificates.includes(data.medical_certificate)) {
-    errors.medical_certificate = 'Please select medical certificate status.';
+    setError(
+      'medical_certificate',
+      'cert_invalid',
+      'Please select medical certificate status.'
+    );
   }
 
   if (data.medical_certificate === 'Have') {
     if (!data.medical_council_number) {
-      errors.medical_council_number =
-        'Medical council number is required when Medical Certificate is "Have".';
+      setError(
+        'medical_council_number',
+        'council_required',
+        'Medical council number is required when Medical Certificate is "Have".'
+      );
     } else if (data.medical_council_number.length < 2 || data.medical_council_number.length > COUNCIL_MAX_LENGTH) {
-      errors.medical_council_number = `Medical council number must be 2–${COUNCIL_MAX_LENGTH} characters.`;
+      setError(
+        'medical_council_number',
+        'council_length',
+        `Medical council number must be 2–${COUNCIL_MAX_LENGTH} characters.`
+      );
     } else if (!/^[A-Za-z0-9\-/.\s]+$/.test(data.medical_council_number)) {
-      errors.medical_council_number =
-        'Medical council number may contain letters, numbers, spaces, hyphens, slashes, or dots.';
+      setError(
+        'medical_council_number',
+        'council_format',
+        'Medical council number may contain letters, numbers, spaces, hyphens, slashes, or dots.'
+      );
     }
   }
 
   if (!FIELD_OPTIONS.organizations.includes(data.organization)) {
-    errors.organization = 'Please select an organization.';
+    setError('organization', 'org_invalid', 'Please select an organization.');
   }
 
   if (!data.phone_number) {
-    errors.phone_number = 'Phone number is required.';
+    setError('phone_number', 'phone_required', 'Phone number is required.');
   } else if (!/^[+\d\s\-().]+$/.test(data.phone_number)) {
-    errors.phone_number = 'Phone number contains invalid characters.';
+    setError('phone_number', 'phone_chars', 'Phone number contains invalid characters.');
   } else {
     const digits = data.phone_number.replace(/\D/g, '');
     if (digits.length < 7 || digits.length > 15) {
-      errors.phone_number = 'Phone number must contain between 7 and 15 digits.';
+      setError(
+        'phone_number',
+        'phone_digits',
+        'Phone number must contain between 7 and 15 digits.'
+      );
     }
   }
 
   if (data.other.length > OTHER_MAX_LENGTH) {
-    errors.other = `Additional notes must be ${OTHER_MAX_LENGTH} characters or fewer.`;
+    setError(
+      'other',
+      'other_max',
+      `Additional notes must be ${OTHER_MAX_LENGTH} characters or fewer.`
+    );
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     data,
     errors,
+    errorCodes,
   };
 }
 
@@ -254,13 +295,14 @@ export function calculateAge(dobStr, referenceDate = new Date()) {
  * @param {string} dobStr
  * @returns {string}
  */
-export function formatDateDisplay(dobStr) {
+export function formatDateDisplay(dobStr, lang = 'en') {
   if (!isValidCalendarDate(dobStr)) {
     return dobStr || '—';
   }
   const [year, month, day] = dobStr.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return new Intl.DateTimeFormat('en-GB', {
+  const intlLocale = lang === 'km' ? 'km-KH-u-nu-latn' : 'en-GB';
+  return new Intl.DateTimeFormat(intlLocale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -271,9 +313,10 @@ export function formatDateDisplay(dobStr) {
 /**
  * Formats an ISO timestamp into a readable local date & time string.
  * @param {string} isoStr
+ * @param {'en' | 'km'} [lang]
  * @returns {string}
  */
-export function formatTimestampDisplay(isoStr) {
+export function formatTimestampDisplay(isoStr, lang = 'en') {
   if (!isoStr) {
     return '—';
   }
@@ -281,7 +324,8 @@ export function formatTimestampDisplay(isoStr) {
   if (Number.isNaN(parsed.getTime())) {
     return isoStr;
   }
-  return new Intl.DateTimeFormat('en-GB', {
+  const intlLocale = lang === 'km' ? 'km-KH-u-nu-latn' : 'en-GB';
+  return new Intl.DateTimeFormat(intlLocale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(parsed);

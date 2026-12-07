@@ -17,10 +17,13 @@ export const APP_CONFIG = Object.freeze({
   sheetName: 'Registrations',
   rowsPerPageOptions: [10, 25, 50, 100],
   defaultRowsPerPage: 10,
+  defaultLanguage: 'en',
+  supportedLanguages: Object.freeze(['en', 'km']),
   storageKeys: Object.freeze({
     records: 'collegium7_registrations_v1',
     scriptUrl: 'collegium7_google_script_url_v1',
     theme: 'collegium7_theme_v1',
+    language: 'collegium7_lang_v1',
   }),
 });
 

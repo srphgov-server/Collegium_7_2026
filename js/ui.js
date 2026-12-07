@@ -1,5 +1,11 @@
 import { FIELD_OPTIONS } from './config.js';
 import {
+  getCurrentLanguage,
+  t,
+  translateOption,
+  translateValidationError,
+} from './i18n.js';
+import {
   calculateAge,
   formatDateDisplay,
   formatTimestampDisplay,
@@ -21,21 +27,31 @@ export function escapeHtml(value) {
 }
 
 /**
- * Populates a <select> element with string options while preserving its initial default option.
+ * Populates a <select> element with localized option labels while keeping canonical values.
+ * Preserves the currently selected value when refreshing labels on language change.
  * @param {HTMLSelectElement} selectEl
  * @param {readonly string[]} options
+ * @param {'role' | 'gender' | 'medical_certificate' | 'organization'} fieldKey
+ * @param {string} [defaultOptionText]
  */
-export function populateSelectOptions(selectEl, options) {
+export function populateSelectOptions(selectEl, options, fieldKey, defaultOptionText) {
+  const prevValue = selectEl.value;
   const firstOption = selectEl.querySelector('option[value=""]');
   selectEl.innerHTML = '';
   if (firstOption) {
+    if (defaultOptionText) {
+      firstOption.textContent = defaultOptionText;
+    }
     selectEl.appendChild(firstOption);
   }
   for (const item of options) {
     const opt = document.createElement('option');
     opt.value = item;
-    opt.textContent = item;
+    opt.textContent = fieldKey ? translateOption(fieldKey, item) : item;
     selectEl.appendChild(opt);
+  }
+  if (prevValue !== undefined) {
+    selectEl.value = prevValue;
   }
 }
 
@@ -89,9 +105,9 @@ export function showToast({ title, message, variant = 'info' }) {
 }
 
 /**
- * Builds reusable registration form markup and manages its conditional field behavior & validation UI.
- * Used identically for both New Registration and Edit Modal without duplicating markup.
- * @param {{ container: HTMLElement, prefix: string, onFieldValidate?: (fieldName: string, values: Record<string, string>) => string | null }} config
+ * Builds reusable registration form markup and manages its conditional field behavior,
+ * validation UI, and live language updates without losing user inputs.
+ * @param {{ container: HTMLElement, prefix: string, onFieldValidate?: (fieldName: string, values: Record<string, string>) => { code?: string, message: string } | null }} config
  */
 export function createRegistrationFormController({ container, prefix, onFieldValidate }) {
   const fieldNames = [
@@ -108,19 +124,24 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
   ];
 
   const todayIso = toIsoDateString();
-  const buildOptionsHtml = (options, placeholder) =>
-    `<option value="">${escapeHtml(placeholder)}</option>` +
-    options.map((opt) => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('');
+  const buildOptionsHtml = (options, placeholderKey, fieldKey) =>
+    `<option value="">${escapeHtml(t(placeholderKey))}</option>` +
+    options
+      .map(
+        (opt) =>
+          `<option value="${escapeHtml(opt)}">${escapeHtml(translateOption(fieldKey, opt))}</option>`
+      )
+      .join('');
 
   container.innerHTML = `
     <div class="mb-4">
       <div class="form-section-title">
-        <i class="bi bi-person-vcard me-1"></i>Personal Information
+        <i class="bi bi-person-vcard me-1"></i><span data-form-i18n="secPersonal">${escapeHtml(t('secPersonal'))}</span>
       </div>
       <div class="row g-3">
         <div class="col-12 col-md-6">
           <label for="${prefix}_first_name" class="form-label fw-semibold">
-            First Name <span class="text-danger">*</span>
+            <span data-form-i18n="fieldFirstName">${escapeHtml(t('fieldFirstName'))}</span> <span class="text-danger">*</span>
           </label>
           <input
             type="text"
@@ -129,7 +150,8 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
             name="first_name"
             maxlength="100"
             autocomplete="given-name"
-            placeholder="Enter first name"
+            placeholder="${escapeHtml(t('phFirstName'))}"
+            data-form-ph="phFirstName"
             required
           />
           <div class="invalid-feedback" data-error-for="first_name"></div>
@@ -137,7 +159,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
 
         <div class="col-12 col-md-6">
           <label for="${prefix}_last_name" class="form-label fw-semibold">
-            Last Name <span class="text-danger">*</span>
+            <span data-form-i18n="fieldLastName">${escapeHtml(t('fieldLastName'))}</span> <span class="text-danger">*</span>
           </label>
           <input
             type="text"
@@ -146,7 +168,8 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
             name="last_name"
             maxlength="100"
             autocomplete="family-name"
-            placeholder="Enter last name"
+            placeholder="${escapeHtml(t('phLastName'))}"
+            data-form-ph="phLastName"
             required
           />
           <div class="invalid-feedback" data-error-for="last_name"></div>
@@ -154,7 +177,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
 
         <div class="col-12 col-md-4">
           <label for="${prefix}_date_of_birth" class="form-label fw-semibold">
-            Date of Birth <span class="text-danger">*</span>
+            <span data-form-i18n="fieldDob">${escapeHtml(t('fieldDob'))}</span> <span class="text-danger">*</span>
           </label>
           <input
             type="date"
@@ -170,17 +193,17 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
 
         <div class="col-12 col-md-4">
           <label for="${prefix}_gender" class="form-label fw-semibold">
-            Gender <span class="text-danger">*</span>
+            <span data-form-i18n="fieldGender">${escapeHtml(t('fieldGender'))}</span> <span class="text-danger">*</span>
           </label>
           <select class="form-select" id="${prefix}_gender" name="gender" required>
-            ${buildOptionsHtml(FIELD_OPTIONS.genders, 'Select gender...')}
+            ${buildOptionsHtml(FIELD_OPTIONS.genders, 'phGender', 'gender')}
           </select>
           <div class="invalid-feedback" data-error-for="gender"></div>
         </div>
 
         <div class="col-12 col-md-4">
           <label for="${prefix}_phone_number" class="form-label fw-semibold">
-            Phone Number <span class="text-danger">*</span>
+            <span data-form-i18n="fieldPhone">${escapeHtml(t('fieldPhone'))}</span> <span class="text-danger">*</span>
           </label>
           <input
             type="tel"
@@ -190,7 +213,8 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
             name="phone_number"
             maxlength="25"
             autocomplete="tel"
-            placeholder="e.g., 012 345 678"
+            placeholder="${escapeHtml(t('phPhone'))}"
+            data-form-ph="phPhone"
             required
           />
           <div class="invalid-feedback" data-error-for="phone_number"></div>
@@ -200,32 +224,32 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
 
     <div class="mb-4">
       <div class="form-section-title">
-        <i class="bi bi-hospital me-1"></i>Professional &amp; Credential Details
+        <i class="bi bi-hospital me-1"></i><span data-form-i18n="secProfessional">${escapeHtml(t('secProfessional'))}</span>
       </div>
       <div class="row g-3">
         <div class="col-12 col-md-6">
           <label for="${prefix}_role" class="form-label fw-semibold">
-            Role <span class="text-danger">*</span>
+            <span data-form-i18n="fieldRole">${escapeHtml(t('fieldRole'))}</span> <span class="text-danger">*</span>
           </label>
           <select class="form-select" id="${prefix}_role" name="role" required>
-            ${buildOptionsHtml(FIELD_OPTIONS.roles, 'Select role...')}
+            ${buildOptionsHtml(FIELD_OPTIONS.roles, 'phRole', 'role')}
           </select>
           <div class="invalid-feedback" data-error-for="role"></div>
         </div>
 
         <div class="col-12 col-md-6">
           <label for="${prefix}_organization" class="form-label fw-semibold">
-            Organization <span class="text-danger">*</span>
+            <span data-form-i18n="fieldOrganization">${escapeHtml(t('fieldOrganization'))}</span> <span class="text-danger">*</span>
           </label>
           <select class="form-select" id="${prefix}_organization" name="organization" required>
-            ${buildOptionsHtml(FIELD_OPTIONS.organizations, 'Select organization...')}
+            ${buildOptionsHtml(FIELD_OPTIONS.organizations, 'phOrganization', 'organization')}
           </select>
           <div class="invalid-feedback" data-error-for="organization"></div>
         </div>
 
         <div class="col-12 col-md-5">
           <label for="${prefix}_medical_certificate" class="form-label fw-semibold">
-            Medical Certificate <span class="text-danger">*</span>
+            <span data-form-i18n="fieldMedCert">${escapeHtml(t('fieldMedCert'))}</span> <span class="text-danger">*</span>
           </label>
           <select
             class="form-select"
@@ -233,7 +257,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
             name="medical_certificate"
             required
           >
-            ${buildOptionsHtml(FIELD_OPTIONS.medicalCertificates, 'Select status...')}
+            ${buildOptionsHtml(FIELD_OPTIONS.medicalCertificates, 'phMedCert', 'medical_certificate')}
           </select>
           <div class="invalid-feedback" data-error-for="medical_certificate"></div>
         </div>
@@ -242,10 +266,10 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
           <div class="p-3 border bg-body-tertiary council-field-box is-disabled-state" data-council-box>
             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
               <label for="${prefix}_medical_council_number" class="form-label fw-semibold mb-0">
-                Medical Council Number
+                <span data-form-i18n="fieldCouncilNumber">${escapeHtml(t('fieldCouncilNumber'))}</span>
                 <span class="text-danger d-none" data-council-asterisk>*</span>
               </label>
-              <span class="badge text-bg-secondary" data-council-badge>Not Required</span>
+              <span class="badge text-bg-secondary" data-council-badge>${escapeHtml(t('badgeNotRequired'))}</span>
             </div>
             <input
               type="text"
@@ -253,12 +277,13 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
               id="${prefix}_medical_council_number"
               name="medical_council_number"
               maxlength="50"
-              placeholder="Enter Medical Council registration #"
+              placeholder="${escapeHtml(t('phCouncilNumber'))}"
+              data-form-ph="phCouncilNumber"
               disabled
             />
             <div class="invalid-feedback" data-error-for="medical_council_number"></div>
             <div class="form-text mt-1" data-council-help>
-              Select "Have" under Medical Certificate to enable and require this field.
+              ${escapeHtml(t('councilHelpDefault'))}
             </div>
           </div>
         </div>
@@ -267,13 +292,14 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
 
     <div>
       <div class="form-section-title">
-        <i class="bi bi-card-text me-1"></i>Additional Information
+        <i class="bi bi-card-text me-1"></i><span data-form-i18n="secAdditional">${escapeHtml(t('secAdditional'))}</span>
       </div>
       <div class="row g-3">
         <div class="col-12">
           <div class="d-flex justify-content-between align-items-center">
             <label for="${prefix}_other" class="form-label fw-semibold mb-1">
-              Other <span class="text-body-secondary fw-normal small">(Optional)</span>
+              <span data-form-i18n="fieldOther">${escapeHtml(t('fieldOther'))}</span>
+              <span class="text-body-secondary fw-normal small" data-form-i18n="optionalLabel">${escapeHtml(t('optionalLabel'))}</span>
             </label>
             <span class="small text-body-secondary" data-other-counter>0 / 500</span>
           </div>
@@ -283,7 +309,8 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
             name="other"
             maxlength="500"
             rows="3"
-            placeholder="Optional notes, private hospital name, department, or remarks"
+            placeholder="${escapeHtml(t('phOther'))}"
+            data-form-ph="phOther"
           ></textarea>
           <div class="invalid-feedback" data-error-for="other"></div>
         </div>
@@ -301,6 +328,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
   const certEl = getFieldEl('medical_certificate');
   const councilEl = getFieldEl('medical_council_number');
   const otherEl = getFieldEl('other');
+  const activeErrors = new Map();
 
   function syncConditionalCouncilField() {
     const hasCert = certEl.value === 'Have';
@@ -311,16 +339,15 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     councilAsterisk.classList.toggle('d-none', !hasCert);
 
     if (hasCert) {
-      councilBadge.textContent = 'Required';
+      councilBadge.textContent = t('badgeRequired');
       councilBadge.className = 'badge text-bg-danger';
-      councilHelp.textContent = 'Required because Medical Certificate is set to "Have".';
+      councilHelp.textContent = t('councilHelpHave');
     } else {
-      councilBadge.textContent = certEl.value === 'No have' ? 'Not Required' : 'Conditional';
+      councilBadge.textContent =
+        certEl.value === 'No have' ? t('badgeNotRequired') : t('badgeConditional');
       councilBadge.className = 'badge text-bg-secondary';
       councilHelp.textContent =
-        certEl.value === 'No have'
-          ? 'Not required because Medical Certificate is set to "No have".'
-          : 'Select "Have" under Medical Certificate to enable and require this field.';
+        certEl.value === 'No have' ? t('councilHelpNoHave') : t('councilHelpDefault');
       clearFieldError('medical_council_number');
     }
   }
@@ -331,17 +358,19 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
   }
 
   function clearFieldError(name) {
+    activeErrors.delete(name);
     const el = getFieldEl(name);
     const errEl = getErrorEl(name);
     if (el) el.classList.remove('is-invalid');
     if (errEl) errEl.textContent = '';
   }
 
-  function setFieldError(name, message) {
+  function setFieldError(name, message, errorCode) {
+    activeErrors.set(name, { code: errorCode, fallback: message });
     const el = getFieldEl(name);
     const errEl = getErrorEl(name);
     if (el) el.classList.add('is-invalid');
-    if (errEl) errEl.textContent = message;
+    if (errEl) errEl.textContent = translateValidationError(errorCode, message);
   }
 
   function getValues() {
@@ -362,16 +391,17 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
   }
 
   function clearValidation() {
+    activeErrors.clear();
     for (const name of fieldNames) {
       clearFieldError(name);
     }
   }
 
-  function applyValidationErrors(errors = {}) {
+  function applyValidationErrors(errors = {}, errorCodes = {}) {
     clearValidation();
     let firstInvalidEl = null;
     for (const [name, msg] of Object.entries(errors)) {
-      setFieldError(name, msg);
+      setFieldError(name, msg, errorCodes[name]);
       if (!firstInvalidEl) {
         firstInvalidEl = getFieldEl(name);
       }
@@ -390,6 +420,40 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     updateOtherCounter();
   }
 
+  function updateLanguage() {
+    container.querySelectorAll('[data-form-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.formI18n);
+    });
+    container.querySelectorAll('[data-form-ph]').forEach((el) => {
+      el.placeholder = t(el.dataset.formPh);
+    });
+
+    populateSelectOptions(getFieldEl('gender'), FIELD_OPTIONS.genders, 'gender', t('phGender'));
+    populateSelectOptions(getFieldEl('role'), FIELD_OPTIONS.roles, 'role', t('phRole'));
+    populateSelectOptions(
+      getFieldEl('organization'),
+      FIELD_OPTIONS.organizations,
+      'organization',
+      t('phOrganization')
+    );
+    populateSelectOptions(
+      getFieldEl('medical_certificate'),
+      FIELD_OPTIONS.medicalCertificates,
+      'medical_certificate',
+      t('phMedCert')
+    );
+
+    syncConditionalCouncilField();
+
+    // Re-translate any currently visible validation messages
+    for (const [name, errInfo] of activeErrors.entries()) {
+      const errEl = getErrorEl(name);
+      if (errEl) {
+        errEl.textContent = translateValidationError(errInfo.code, errInfo.fallback);
+      }
+    }
+  }
+
   // Event bindings
   certEl.addEventListener('change', () => {
     syncConditionalCouncilField();
@@ -405,9 +469,9 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     const eventName = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
     el.addEventListener(eventName, () => {
       if (el.classList.contains('is-invalid') && onFieldValidate) {
-        const msg = onFieldValidate(name, getValues());
-        if (msg) {
-          setFieldError(name, msg);
+        const result = onFieldValidate(name, getValues());
+        if (result) {
+          setFieldError(name, result.message, result.code);
         } else {
           clearFieldError(name);
         }
@@ -427,6 +491,7 @@ export function createRegistrationFormController({ container, prefix, onFieldVal
     clearValidation,
     applyValidationErrors,
     syncConditionalCouncilField,
+    updateLanguage,
   };
 }
 
@@ -444,7 +509,8 @@ export function renderRoleBadge(role) {
     Employee: 'text-bg-secondary',
   };
   const cls = palette[role] || 'text-bg-secondary';
-  return `<span class="badge ${cls}">${escapeHtml(role || '—')}</span>`;
+  const label = role ? translateOption('role', role) : '—';
+  return `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
 }
 
 /**
@@ -457,7 +523,7 @@ export function renderCertificateSummary(record) {
     return `
       <div>
         <span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle">
-          <i class="bi bi-patch-check-fill me-1"></i>Have
+          <i class="bi bi-patch-check-fill me-1"></i>${escapeHtml(translateOption('medical_certificate', 'Have'))}
         </span>
         <div class="small text-body-secondary mt-1 font-monospace">
           #${escapeHtml(record.medical_council_number || '—')}
@@ -467,7 +533,7 @@ export function renderCertificateSummary(record) {
   }
   return `
     <span class="badge text-bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
-      No have
+      ${escapeHtml(translateOption('medical_certificate', 'No have'))}
     </span>
   `;
 }
@@ -489,32 +555,35 @@ export function renderKpiCards(container, records) {
   ).length;
   const privateCount = records.filter((r) => r.organization === 'Private Hospital').length;
 
+  const nurseCount = records.filter((r) => r.role === 'Nurse').length;
+  const employeeCount = records.filter((r) => r.role === 'Employee').length;
+
   const cards = [
     {
-      label: 'Total Registered',
+      label: t('kpiTotal'),
       value: String(total),
-      sub: 'All participants',
+      sub: t('kpiTotalSub'),
       icon: 'bi-people-fill',
       iconCls: 'bg-primary-subtle text-primary',
     },
     {
-      label: 'Doctors & Professors',
+      label: t('kpiDoctors'),
       value: String(doctorsCount),
-      sub: `${records.filter((r) => r.role === 'Nurse').length} Nurse · ${records.filter((r) => r.role === 'Employee').length} Employee`,
+      sub: t('kpiDoctorsSub', { nurse: nurseCount, employee: employeeCount }),
       icon: 'bi-heart-pulse-fill',
       iconCls: 'bg-info-subtle text-info',
     },
     {
-      label: 'Medical Certificate',
+      label: t('kpiCert'),
       value: `${certCount} (${certPct}%)`,
-      sub: `${total - certCount} without certificate`,
+      sub: t('kpiCertSub', { without: total - certCount }),
       icon: 'bi-patch-check-fill',
       iconCls: 'bg-success-subtle text-success',
     },
     {
-      label: 'Organizations',
+      label: t('kpiOrg'),
       value: `${referralCount} / ${privateCount}`,
-      sub: 'SR Referral / Private',
+      sub: t('kpiOrgSub'),
       icon: 'bi-building-fill',
       iconCls: 'bg-warning-subtle text-warning',
     },
@@ -547,6 +616,7 @@ export function renderKpiCards(container, records) {
  * @param {Set<string>} selectedIds
  */
 export function renderDirectoryTableRows(tbody, pageRecords, selectedIds) {
+  const lang = getCurrentLanguage();
   tbody.innerHTML = pageRecords
     .map((rec) => {
       const fullName = `${rec.first_name || ''} ${rec.last_name || ''}`.trim();
@@ -569,13 +639,13 @@ export function renderDirectoryTableRows(tbody, pageRecords, selectedIds) {
             ${rec.other ? `<div class="small text-body-secondary text-truncate" style="max-width: 200px">${escapeHtml(rec.other)}</div>` : ''}
           </td>
           <td class="text-nowrap">
-            <div>${escapeHtml(formatDateDisplay(rec.date_of_birth))}</div>
-            ${age !== null ? `<div class="small text-body-secondary">${age} yrs</div>` : ''}
+            <div>${escapeHtml(formatDateDisplay(rec.date_of_birth, lang))}</div>
+            ${age !== null ? `<div class="small text-body-secondary">${age} ${escapeHtml(t('yearsShort'))}</div>` : ''}
           </td>
           <td>${renderRoleBadge(rec.role)}</td>
-          <td>${escapeHtml(rec.gender)}</td>
+          <td>${escapeHtml(translateOption('gender', rec.gender))}</td>
           <td>${renderCertificateSummary(rec)}</td>
-          <td><span class="small fw-medium">${escapeHtml(rec.organization)}</span></td>
+          <td><span class="small fw-medium">${escapeHtml(translateOption('organization', rec.organization))}</span></td>
           <td class="text-nowrap">
             <a href="tel:${escapeHtml(rec.phone_number)}" class="text-decoration-none">
               ${escapeHtml(rec.phone_number)}
@@ -583,13 +653,13 @@ export function renderDirectoryTableRows(tbody, pageRecords, selectedIds) {
           </td>
           <td class="text-end text-nowrap no-print">
             <div class="btn-group btn-group-sm" role="group" aria-label="Actions for ${escapeHtml(fullName)}">
-              <button type="button" class="btn btn-outline-secondary" data-action="view" data-id="${escapeHtml(rec.id)}" title="View details">
+              <button type="button" class="btn btn-outline-secondary" data-action="view" data-id="${escapeHtml(rec.id)}" title="${escapeHtml(t('titleViewDetails'))}">
                 <i class="bi bi-eye"></i>
               </button>
-              <button type="button" class="btn btn-outline-primary" data-action="edit" data-id="${escapeHtml(rec.id)}" title="Edit">
+              <button type="button" class="btn btn-outline-primary" data-action="edit" data-id="${escapeHtml(rec.id)}" title="${escapeHtml(t('btnEdit'))}">
                 <i class="bi bi-pencil"></i>
               </button>
-              <button type="button" class="btn btn-outline-danger" data-action="delete" data-id="${escapeHtml(rec.id)}" title="Delete">
+              <button type="button" class="btn btn-outline-danger" data-action="delete" data-id="${escapeHtml(rec.id)}" title="${escapeHtml(t('btnDelete'))}">
                 <i class="bi bi-trash"></i>
               </button>
             </div>
@@ -607,6 +677,7 @@ export function renderDirectoryTableRows(tbody, pageRecords, selectedIds) {
  * @param {Set<string>} selectedIds
  */
 export function renderMobileCards(container, pageRecords, selectedIds) {
+  const lang = getCurrentLanguage();
   container.innerHTML = pageRecords
     .map((rec) => {
       const fullName = `${rec.first_name || ''} ${rec.last_name || ''}`.trim();
@@ -629,30 +700,30 @@ export function renderMobileCards(container, pageRecords, selectedIds) {
 
           <h3 class="h6 fw-bold mb-1">${escapeHtml(fullName)}</h3>
           <div class="small text-body-secondary mb-2">
-            ${escapeHtml(rec.gender)} · DOB ${escapeHtml(formatDateDisplay(rec.date_of_birth))}
+            ${escapeHtml(translateOption('gender', rec.gender))} · ${escapeHtml(t('dobShort'))} ${escapeHtml(formatDateDisplay(rec.date_of_birth, lang))}
           </div>
 
           <div class="vstack gap-1 small mb-3">
-            <div><i class="bi bi-building me-1 text-body-secondary"></i>${escapeHtml(rec.organization)}</div>
+            <div><i class="bi bi-building me-1 text-body-secondary"></i>${escapeHtml(translateOption('organization', rec.organization))}</div>
             <div>
               <i class="bi bi-telephone me-1 text-body-secondary"></i>
               <a href="tel:${escapeHtml(rec.phone_number)}" class="text-decoration-none">${escapeHtml(rec.phone_number)}</a>
             </div>
             <div class="d-flex align-items-center gap-2 mt-1">
-              <span class="text-body-secondary">Certificate:</span>
+              <span class="text-body-secondary">${escapeHtml(t('certLabelColon'))}</span>
               ${renderCertificateSummary(rec)}
             </div>
-            ${rec.other ? `<div class="text-body-secondary mt-1"><strong>Other:</strong> ${escapeHtml(rec.other)}</div>` : ''}
+            ${rec.other ? `<div class="text-body-secondary mt-1"><strong>${escapeHtml(t('otherLabelColon'))}</strong> ${escapeHtml(rec.other)}</div>` : ''}
           </div>
 
           <div class="d-flex gap-2 border-top pt-2">
             <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" data-action="view" data-id="${escapeHtml(rec.id)}">
-              <i class="bi bi-eye me-1"></i>View
+              <i class="bi bi-eye me-1"></i>${escapeHtml(t('btnView'))}
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary flex-fill" data-action="edit" data-id="${escapeHtml(rec.id)}">
-              <i class="bi bi-pencil me-1"></i>Edit
+              <i class="bi bi-pencil me-1"></i>${escapeHtml(t('btnEdit'))}
             </button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(rec.id)}" aria-label="Delete ${escapeHtml(fullName)}">
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(rec.id)}" aria-label="${escapeHtml(t('btnDelete'))} ${escapeHtml(fullName)}">
               <i class="bi bi-trash"></i>
             </button>
           </div>
@@ -668,27 +739,37 @@ export function renderMobileCards(container, pageRecords, selectedIds) {
  * @returns {string}
  */
 export function renderRecordDetailsHtml(record) {
+  const lang = getCurrentLanguage();
   const fullName = `${record.first_name || ''} ${record.last_name || ''}`.trim();
   const age = calculateAge(record.date_of_birth);
-  const dobFormatted = formatDateDisplay(record.date_of_birth);
+  const dobFormatted = formatDateDisplay(record.date_of_birth, lang);
   const rows = [
-    ['Registration ID', `<span class="id-pill">${escapeHtml(record.id)}</span>`],
-    ['Full Name', `<strong>${escapeHtml(fullName)}</strong>`],
-    ['Date of Birth', `${escapeHtml(dobFormatted)}${age !== null ? ` (${age} years old)` : ''}`],
-    ['Gender', escapeHtml(record.gender)],
-    ['Role', renderRoleBadge(record.role)],
-    ['Organization', escapeHtml(record.organization)],
-    ['Medical Certificate', escapeHtml(record.medical_certificate)],
+    [t('detailId'), `<span class="id-pill">${escapeHtml(record.id)}</span>`],
+    [t('detailFullName'), `<strong>${escapeHtml(fullName)}</strong>`],
     [
-      'Medical Council Number',
+      t('detailDob'),
+      `${escapeHtml(dobFormatted)}${age !== null ? ` (${escapeHtml(t('yearsOld', { age }))})` : ''}`,
+    ],
+    [t('detailGender'), escapeHtml(translateOption('gender', record.gender))],
+    [t('detailRole'), renderRoleBadge(record.role)],
+    [t('detailOrg'), escapeHtml(translateOption('organization', record.organization))],
+    [
+      t('detailMedCert'),
+      escapeHtml(translateOption('medical_certificate', record.medical_certificate)),
+    ],
+    [
+      t('detailCouncilNo'),
       record.medical_certificate === 'Have'
         ? `<span class="font-monospace fw-semibold">${escapeHtml(record.medical_council_number || '—')}</span>`
-        : '<span class="text-body-secondary">Not Required (No have)</span>',
+        : `<span class="text-body-secondary">${escapeHtml(t('detailCouncilNotReq'))}</span>`,
     ],
-    ['Phone Number', escapeHtml(record.phone_number)],
-    ['Other / Remarks', record.other ? escapeHtml(record.other) : '<span class="text-body-secondary">—</span>'],
-    ['Registered At', escapeHtml(formatTimestampDisplay(record.created_at))],
-    ['Last Updated', escapeHtml(formatTimestampDisplay(record.updated_at))],
+    [t('detailPhone'), escapeHtml(record.phone_number)],
+    [
+      t('detailOther'),
+      record.other ? escapeHtml(record.other) : '<span class="text-body-secondary">—</span>',
+    ],
+    [t('detailCreatedAt'), escapeHtml(formatTimestampDisplay(record.created_at, lang))],
+    [t('detailUpdatedAt'), escapeHtml(formatTimestampDisplay(record.updated_at, lang))],
   ];
 
   return `
@@ -711,6 +792,7 @@ export function renderRecordDetailsHtml(record) {
  * @param {Array<Record<string, string>>} records
  */
 export function renderAnalyticsBreakdowns(container, records) {
+  const lang = getCurrentLanguage();
   const total = records.length;
 
   const renderProgressGroup = (title, icon, items, barClassFn) => {
@@ -720,11 +802,11 @@ export function renderAnalyticsBreakdowns(container, records) {
         return `
           <div>
             <div class="d-flex justify-content-between small mb-1">
-              <span class="fw-medium">${escapeHtml(item.label)}</span>
+              <span class="fw-medium">${escapeHtml(item.displayLabel)}</span>
               <span class="text-body-secondary">${item.count} (${pct}%)</span>
             </div>
             <div class="progress" style="height: 10px" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-bar ${barClassFn(item.label)}" style="width: ${pct}%"></div>
+              <div class="progress-bar ${barClassFn(item.value)}" style="width: ${pct}%"></div>
             </div>
           </div>
         `;
@@ -744,37 +826,38 @@ export function renderAnalyticsBreakdowns(container, records) {
   };
 
   const countBy = (field, options) =>
-    options.map((label) => ({
-      label,
-      count: records.filter((r) => r[field] === label).length,
+    options.map((value) => ({
+      value,
+      displayLabel: translateOption(field, value),
+      count: records.filter((r) => r[field] === value).length,
     }));
 
   const roleCard = renderProgressGroup(
-    'Participants by Role',
+    t('analyticsRoleTitle'),
     'bi-person-badge',
     countBy('role', FIELD_OPTIONS.roles),
     () => 'bg-primary'
   );
 
   const orgCard = renderProgressGroup(
-    'Participants by Organization',
+    t('analyticsOrgTitle'),
     'bi-building',
     countBy('organization', FIELD_OPTIONS.organizations),
-    (label) => (label === 'Siem Reap Referral Hospital' ? 'bg-info' : 'bg-warning')
+    (value) => (value === 'Siem Reap Referral Hospital' ? 'bg-info' : 'bg-warning')
   );
 
   const certCard = renderProgressGroup(
-    'Medical Certificate Status',
+    t('analyticsCertTitle'),
     'bi-patch-check',
     countBy('medical_certificate', FIELD_OPTIONS.medicalCertificates),
-    (label) => (label === 'Have' ? 'bg-success' : 'bg-secondary')
+    (value) => (value === 'Have' ? 'bg-success' : 'bg-secondary')
   );
 
   const genderCard = renderProgressGroup(
-    'Gender Distribution',
+    t('analyticsGenderTitle'),
     'bi-gender-ambiguous',
     countBy('gender', FIELD_OPTIONS.genders),
-    (label) => (label === 'Male' ? 'bg-primary' : 'bg-danger')
+    (value) => (value === 'Male' ? 'bg-primary' : 'bg-danger')
   );
 
   const recentSorted = [...records]
@@ -785,22 +868,22 @@ export function renderAnalyticsBreakdowns(container, records) {
     <div class="col-12">
       <div class="app-card p-3 p-md-4">
         <h2 class="h6 fw-bold mb-3">
-          <i class="bi bi-clock-history me-2 text-primary"></i>Latest Registrations
+          <i class="bi bi-clock-history me-2 text-primary"></i>${escapeHtml(t('analyticsLatestTitle'))}
         </h2>
         ${
           recentSorted.length === 0
-            ? '<p class="text-body-secondary small mb-0">No registrations recorded yet.</p>'
+            ? `<p class="text-body-secondary small mb-0">${escapeHtml(t('analyticsNoRecords'))}</p>`
             : `
           <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Participant</th>
-                  <th>Role</th>
-                  <th>Organization</th>
-                  <th>Medical Certificate</th>
-                  <th>Recorded</th>
+                  <th>${escapeHtml(t('thId'))}</th>
+                  <th>${escapeHtml(t('thParticipant'))}</th>
+                  <th>${escapeHtml(t('thRole'))}</th>
+                  <th>${escapeHtml(t('thOrg'))}</th>
+                  <th>${escapeHtml(t('thMedCert'))}</th>
+                  <th>${escapeHtml(t('thRecorded'))}</th>
                 </tr>
               </thead>
               <tbody>
@@ -811,9 +894,9 @@ export function renderAnalyticsBreakdowns(container, records) {
                     <td><span class="id-pill">${escapeHtml(rec.id)}</span></td>
                     <td class="fw-medium">${escapeHtml(`${rec.first_name} ${rec.last_name}`)}</td>
                     <td>${renderRoleBadge(rec.role)}</td>
-                    <td class="small">${escapeHtml(rec.organization)}</td>
+                    <td class="small">${escapeHtml(translateOption('organization', rec.organization))}</td>
                     <td>${renderCertificateSummary(rec)}</td>
-                    <td class="small text-body-secondary">${escapeHtml(formatTimestampDisplay(rec.created_at))}</td>
+                    <td class="small text-body-secondary">${escapeHtml(formatTimestampDisplay(rec.created_at, lang))}</td>
                   </tr>
                 `
                   )

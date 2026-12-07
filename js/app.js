@@ -1,6 +1,13 @@
 import { APP_CONFIG, FIELD_OPTIONS } from './config.js';
 import { recordsToCsv, recordsToJson, triggerDownload } from './export.js';
 import {
+  getCurrentLanguage,
+  normalizeLanguage,
+  setCurrentLanguage,
+  t,
+  translateOption,
+} from './i18n.js';
+import {
   createRegistration,
   deleteRegistration,
   getActiveScriptConfig,
@@ -25,6 +32,7 @@ import {
 } from './ui.js';
 import {
   findPotentialDuplicate,
+  formatTimestampDisplay,
   generateNextId,
   validateRegistration,
 } from './validators.js';
@@ -54,6 +62,7 @@ const state = {
   deletingId: null,
   viewingRecord: null,
   lastSuccessRecord: null,
+  lastSuccessMode: 'local',
   pendingDuplicateAction: null,
   appsScriptSource: '',
 };
@@ -77,6 +86,7 @@ const dom = {
   syncHeaderCount: document.getElementById('syncHeaderCount'),
   localModeBanner: document.getElementById('localModeBanner'),
   openSetupFromBannerBtn: document.getElementById('openSetupFromBannerBtn'),
+  langSwitcherBtns: document.querySelectorAll('#langSwitcher [data-lang]'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   themeToggleIcon: document.getElementById('themeToggleIcon'),
 
@@ -132,7 +142,7 @@ const dom = {
   saveConnectionBtn: document.getElementById('saveConnectionBtn'),
   disconnectSheetsBtn: document.getElementById('disconnectSheetsBtn'),
   localSyncPanel: document.getElementById('localSyncPanel'),
-  localSyncCountLabel: document.getElementById('localSyncCountLabel'),
+  localSyncMessage: document.getElementById('localSyncMessage'),
   syncLocalNowBtn: document.getElementById('syncLocalNowBtn'),
   copyAppsScriptBtn: document.getElementById('copyAppsScriptBtn'),
   downloadAppsScriptBtn: document.getElementById('downloadAppsScriptBtn'),
@@ -167,7 +177,11 @@ const modals = {
 
 const liveFieldValidator = (fieldName, values) => {
   const result = validateRegistration(values);
-  return result.errors[fieldName] || null;
+  if (!result.errors[fieldName]) return null;
+  return {
+    message: result.errors[fieldName],
+    code: result.errorCodes[fieldName],
+  };
 };
 
 const registerFormCtrl = createRegistrationFormController({
@@ -181,6 +195,74 @@ const editFormCtrl = createRegistrationFormController({
   prefix: 'edit',
   onFieldValidate: liveFieldValidator,
 });
+
+/* ---------------- Language Management ---------------- */
+function refreshFilterDropdowns() {
+  populateSelectOptions(dom.filterRole, FIELD_OPTIONS.roles, 'role', t('filterAllRoles'));
+  populateSelectOptions(
+    dom.filterOrg,
+    FIELD_OPTIONS.organizations,
+    'organization',
+    t('filterAllOrgs')
+  );
+  populateSelectOptions(
+    dom.filterCert,
+    FIELD_OPTIONS.medicalCertificates,
+    'medical_certificate',
+    t('filterAllCerts')
+  );
+  populateSelectOptions(dom.filterGender, FIELD_OPTIONS.genders, 'gender', t('filterAllGenders'));
+}
+
+function applyLanguage(lang, { persist = true } = {}) {
+  const normalized = setCurrentLanguage(lang);
+  document.documentElement.setAttribute('lang', normalized);
+  document.title = t('pageTitle');
+  if (persist) {
+    localStorage.setItem(APP_CONFIG.storageKeys.language, normalized);
+  }
+
+  dom.langSwitcherBtns.forEach((btn) => {
+    const active = btn.dataset.lang === normalized;
+    btn.classList.toggle('btn-primary', active);
+    btn.classList.toggle('btn-outline-secondary', !active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+
+  refreshFilterDropdowns();
+  registerFormCtrl.updateLanguage();
+  editFormCtrl.updateLanguage();
+  updateDerivedViews();
+
+  // Refresh open dynamic modal content if visible
+  if (state.viewingRecord && document.getElementById('viewRecordModal').classList.contains('show')) {
+    dom.viewRecordModalBody.innerHTML = renderRecordDetailsHtml(state.viewingRecord);
+  }
+  if (
+    state.lastSuccessRecord &&
+    document.getElementById('registrationSuccessModal').classList.contains('show')
+  ) {
+    renderSuccessModalBody(state.lastSuccessRecord, state.lastSuccessMode);
+  }
+}
+
+function initLanguage() {
+  const saved = localStorage.getItem(APP_CONFIG.storageKeys.language);
+  applyLanguage(normalizeLanguage(saved), { persist: false });
+}
 
 /* ---------------- Theme Management ---------------- */
 function applyTheme(theme) {
@@ -239,14 +321,14 @@ function updateConnectionIndicators() {
   const localCount = readLocalRecords().length;
 
   dom.connectionDot.className = `status-dot ${isConnected ? 'bg-success' : 'bg-warning'}`;
-  dom.connectionLabel.textContent = isConnected ? 'Google Sheets' : 'Local Mode';
+  dom.connectionLabel.textContent = isConnected ? t('connSheets') : t('connLocal');
   dom.localModeBanner.classList.toggle('d-none', isConnected);
 
   dom.setupStatusBadge.textContent = isConnected
     ? source === 'config'
-      ? 'Connected (config.js)'
-      : 'Connected (Browser)'
-    : 'Local Mode';
+      ? t('setupBadgeConfig')
+      : t('setupBadgeBrowser')
+    : t('setupBadgeLocal');
   dom.setupStatusBadge.className = `badge ${isConnected ? 'text-bg-success' : 'text-bg-secondary'}`;
 
   dom.disconnectSheetsBtn.classList.toggle('d-none', source !== 'localStorage');
@@ -260,7 +342,7 @@ function updateConnectionIndicators() {
   dom.syncHeaderCount.textContent = String(localCount);
 
   dom.localSyncPanel.classList.toggle('d-none', !showSync);
-  dom.localSyncCountLabel.textContent = `${localCount} local record${localCount === 1 ? '' : 's'}`;
+  dom.localSyncMessage.innerHTML = t('syncNoticeHtml', { count: localCount });
 }
 
 /* ---------------- Data Loading ---------------- */
@@ -282,8 +364,8 @@ async function loadRecords({ silent = false } = {}) {
   } catch (err) {
     if (!silent) {
       showToast({
-        title: 'Load Failed',
-        message: err.message || 'Could not load records from Google Sheets.',
+        title: t('toastLoadFailTitle'),
+        message: err.message || t('toastLoadFailMsg'),
         variant: 'danger',
       });
     }
@@ -329,7 +411,9 @@ function getFilteredAndSortedRecords() {
         rec.phone_number,
         rec.medical_council_number,
         rec.role,
+        translateOption('role', rec.role, 'km'),
         rec.organization,
+        translateOption('organization', rec.organization, 'km'),
         rec.other,
       ]
         .join(' ')
@@ -383,14 +467,14 @@ function renderDirectory() {
   dom.clearFiltersBtn.classList.toggle('d-none', !hasActiveFilters());
   dom.directoryFilterSummary.textContent =
     totalFiltered === state.records.length
-      ? `${totalFiltered} total record${totalFiltered === 1 ? '' : 's'}`
-      : `${totalFiltered} matching of ${state.records.length} record${state.records.length === 1 ? '' : 's'}`;
+      ? t('summaryTotal', { total: totalFiltered })
+      : t('summaryMatching', { matched: totalFiltered, total: state.records.length });
 
   // Bulk bar
   const selectedCount = state.selectedIds.size;
   dom.bulkActionBar.classList.toggle('d-none', selectedCount === 0);
   dom.bulkActionBar.classList.toggle('d-flex', selectedCount > 0);
-  dom.bulkSelectedCount.textContent = `${selectedCount} record${selectedCount === 1 ? '' : 's'} selected`;
+  dom.bulkSelectedCount.textContent = t('selectedCount', { count: selectedCount });
 
   // Loading / Empty / Data toggles
   dom.directoryLoading.classList.toggle('d-none', !state.isLoading);
@@ -410,18 +494,14 @@ function renderDirectory() {
     dom.paginationFooter.classList.add('d-none');
 
     if (state.records.length === 0) {
-      dom.emptyStateTitle.textContent = 'No Registrations Yet';
-      dom.emptyStateDesc.textContent =
-        'Submit the registration form to add the first participant record.';
-      dom.emptyStateActionBtn.innerHTML =
-        '<i class="bi bi-person-plus me-1"></i>Register Participant';
+      dom.emptyStateTitle.textContent = t('emptyNoRecordsTitle');
+      dom.emptyStateDesc.textContent = t('emptyNoRecordsDesc');
+      dom.emptyStateActionBtn.innerHTML = `<i class="bi bi-person-plus me-1"></i>${escapeHtml(t('emptyNoRecordsBtn'))}`;
       dom.emptyStateActionBtn.dataset.emptyMode = 'register';
     } else {
-      dom.emptyStateTitle.textContent = 'No Matching Records';
-      dom.emptyStateDesc.textContent =
-        'Try adjusting your search query or clearing active filter criteria.';
-      dom.emptyStateActionBtn.innerHTML =
-        '<i class="bi bi-arrow-counterclockwise me-1"></i>Reset All Filters';
+      dom.emptyStateTitle.textContent = t('emptyNoMatchTitle');
+      dom.emptyStateDesc.textContent = t('emptyNoMatchDesc');
+      dom.emptyStateActionBtn.innerHTML = `<i class="bi bi-arrow-counterclockwise me-1"></i>${escapeHtml(t('emptyNoMatchBtn'))}`;
       dom.emptyStateActionBtn.dataset.emptyMode = 'clear';
     }
     return;
@@ -445,7 +525,11 @@ function renderDirectory() {
   // Pagination controls
   const rangeStart = startIdx + 1;
   const rangeEnd = startIdx + pageRecords.length;
-  dom.paginationRangeText.textContent = `Showing ${rangeStart}–${rangeEnd} of ${totalFiltered}`;
+  dom.paginationRangeText.textContent = t('paginationRange', {
+    start: rangeStart,
+    end: rangeEnd,
+    total: totalFiltered,
+  });
   renderPaginationControls(totalPages);
 }
 
@@ -488,22 +572,23 @@ function renderAnalytics() {
 /* ---------------- Print Slip Helper ---------------- */
 function printRegistrationSlip(record) {
   if (!record) return;
+  const lang = getCurrentLanguage();
   dom.printSlipArea.innerHTML = `
     <div class="border rounded p-4">
       <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
         <div>
           <h1 class="h4 fw-bold mb-1">${escapeHtml(APP_CONFIG.appName)}</h1>
-          <div class="text-muted">${escapeHtml(APP_CONFIG.appSubtitle)} — Registration Slip</div>
+          <div class="text-muted">${escapeHtml(t('brandSubtitle'))} — ${escapeHtml(t('slipSubtitle'))}</div>
         </div>
         <div class="text-end">
-          <div class="small text-muted">Registration ID</div>
+          <div class="small text-muted">${escapeHtml(t('detailId'))}</div>
           <div class="fs-5 fw-bold font-monospace">${escapeHtml(record.id)}</div>
         </div>
       </div>
       ${renderRecordDetailsHtml(record)}
       <div class="border-top mt-4 pt-3 small text-muted d-flex justify-content-between">
-        <span>Printed on ${escapeHtml(new Date().toLocaleString())}</span>
-        <span>${escapeHtml(record.organization)}</span>
+        <span>${escapeHtml(t('slipPrintedOn'))} ${escapeHtml(formatTimestampDisplay(new Date().toISOString(), lang))}</span>
+        <span>${escapeHtml(translateOption('organization', record.organization, lang))}</span>
       </div>
     </div>
   `;
@@ -515,6 +600,17 @@ function printRegistrationSlip(record) {
   window.print();
 }
 
+function renderSuccessModalBody(record, mode) {
+  dom.registrationSuccessBody.innerHTML = `
+    <p class="small text-body-secondary mb-3">
+      ${escapeHtml(mode === 'sheets' ? t('savedToSheets') : t('savedToLocal'))}
+    </p>
+    <div class="p-3 rounded bg-body-tertiary border">
+      ${renderRecordDetailsHtml(record)}
+    </div>
+  `;
+}
+
 /* ---------------- Submit Handlers (Create & Edit) ---------------- */
 async function performCreateRegistration(rawValues) {
   setButtonLoading(dom.submitRegisterBtn, true);
@@ -522,25 +618,19 @@ async function performCreateRegistration(rawValues) {
     const result = await createRegistration(rawValues);
     state.records.push(result.record);
     state.lastSuccessRecord = result.record;
+    state.lastSuccessMode = result.mode;
     registerFormCtrl.reset();
     updateDerivedViews();
 
-    dom.registrationSuccessBody.innerHTML = `
-      <p class="small text-body-secondary mb-3">
-        Saved to <strong>${result.mode === 'sheets' ? 'Google Sheets Database' : 'Local Browser Storage'}</strong>.
-      </p>
-      <div class="p-3 rounded bg-body-tertiary border">
-        ${renderRecordDetailsHtml(result.record)}
-      </div>
-    `;
+    renderSuccessModalBody(result.record, result.mode);
     modals.success.show();
   } catch (err) {
     if (err.fieldErrors) {
-      registerFormCtrl.applyValidationErrors(err.fieldErrors);
+      registerFormCtrl.applyValidationErrors(err.fieldErrors, err.errorCodes);
     }
     showToast({
-      title: 'Registration Error',
-      message: err.message || 'Unable to save registration.',
+      title: t('toastRegErrorTitle'),
+      message: err.message || t('toastRegErrorMsg'),
       variant: 'danger',
     });
   } finally {
@@ -559,17 +649,17 @@ async function performUpdateRegistration(id, rawValues) {
     modals.edit.hide();
     updateDerivedViews();
     showToast({
-      title: 'Updated',
-      message: `Record ${result.record.id} updated successfully.`,
+      title: t('toastUpdatedTitle'),
+      message: t('toastUpdatedMsg', { id: result.record.id }),
       variant: 'success',
     });
   } catch (err) {
     if (err.fieldErrors) {
-      editFormCtrl.applyValidationErrors(err.fieldErrors);
+      editFormCtrl.applyValidationErrors(err.fieldErrors, err.errorCodes);
     }
     showToast({
-      title: 'Update Failed',
-      message: err.message || 'Unable to update registration.',
+      title: t('toastUpdateFailTitle'),
+      message: err.message || t('toastUpdateFailMsg'),
       variant: 'danger',
     });
   } finally {
@@ -581,16 +671,16 @@ function showDuplicateWarning(dupInfo, onProceed) {
   const existing = dupInfo.match;
   const reasonLabel =
     dupInfo.reason === 'phone'
-      ? `The phone number <strong>${escapeHtml(existing.phone_number)}</strong> is already registered.`
-      : 'A participant with the same full name and date of birth already exists.';
+      ? t('dupPhoneReason', { phone: escapeHtml(existing.phone_number) })
+      : t('dupIdentityReason');
 
   dom.duplicateWarningBody.innerHTML = `
     <p class="small mb-3">${reasonLabel}</p>
     <div class="p-3 rounded bg-body-tertiary border small">
-      <div><strong>ID:</strong> <span class="id-pill">${escapeHtml(existing.id)}</span></div>
-      <div class="mt-1"><strong>Name:</strong> ${escapeHtml(`${existing.first_name} ${existing.last_name}`)}</div>
-      <div><strong>Role:</strong> ${escapeHtml(existing.role)} · ${escapeHtml(existing.organization)}</div>
-      <div><strong>Phone:</strong> ${escapeHtml(existing.phone_number)}</div>
+      <div><strong>${escapeHtml(t('thId'))}:</strong> <span class="id-pill">${escapeHtml(existing.id)}</span></div>
+      <div class="mt-1"><strong>${escapeHtml(t('thFullName'))}:</strong> ${escapeHtml(`${existing.first_name} ${existing.last_name}`)}</div>
+      <div><strong>${escapeHtml(t('thRole'))}:</strong> ${escapeHtml(translateOption('role', existing.role))} · ${escapeHtml(translateOption('organization', existing.organization))}</div>
+      <div><strong>${escapeHtml(t('thPhone'))}:</strong> ${escapeHtml(existing.phone_number)}</div>
     </div>
   `;
   state.pendingDuplicateAction = onProceed;
@@ -623,7 +713,7 @@ function openDeleteModal(id) {
   dom.deleteConfirmTargetInfo.innerHTML = `
     <div><span class="id-pill">${escapeHtml(record.id)}</span></div>
     <div class="fw-bold mt-2">${escapeHtml(`${record.first_name} ${record.last_name}`)}</div>
-    <div class="small text-body-secondary">${escapeHtml(record.role)} · ${escapeHtml(record.organization)}</div>
+    <div class="small text-body-secondary">${escapeHtml(translateOption('role', record.role))} · ${escapeHtml(translateOption('organization', record.organization))}</div>
   `;
   modals.deleteConfirm.show();
 }
@@ -645,12 +735,11 @@ async function loadAppsScriptPreview() {
 /* ---------------- Event Listeners ---------------- */
 function bindEvents() {
   dom.brandTitle.textContent = APP_CONFIG.appName;
-  dom.brandSubtitle.textContent = APP_CONFIG.appSubtitle;
+  dom.rowsPerPageSelect.value = String(state.pagination.perPage);
 
-  populateSelectOptions(dom.filterRole, FIELD_OPTIONS.roles);
-  populateSelectOptions(dom.filterOrg, FIELD_OPTIONS.organizations);
-  populateSelectOptions(dom.filterCert, FIELD_OPTIONS.medicalCertificates);
-  populateSelectOptions(dom.filterGender, FIELD_OPTIONS.genders);
+  dom.langSwitcherBtns.forEach((btn) => {
+    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+  });
 
   dom.themeToggleBtn.addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-bs-theme');
@@ -671,10 +760,10 @@ function bindEvents() {
     const rawValues = registerFormCtrl.getValues();
     const validation = validateRegistration(rawValues);
     if (!validation.valid) {
-      registerFormCtrl.applyValidationErrors(validation.errors);
+      registerFormCtrl.applyValidationErrors(validation.errors, validation.errorCodes);
       showToast({
-        title: 'Check Form Fields',
-        message: 'Please complete all required fields correctly.',
+        title: t('toastCheckFieldsTitle'),
+        message: t('toastCheckFieldsMsg'),
         variant: 'warning',
       });
       return;
@@ -691,7 +780,7 @@ function bindEvents() {
 
   dom.resetRegisterFormBtn.addEventListener('click', () => {
     registerFormCtrl.reset();
-    showToast({ title: 'Cleared', message: 'Form inputs reset.', variant: 'info' });
+    showToast({ title: t('toastClearedTitle'), message: t('toastClearedMsg'), variant: 'info' });
   });
 
   // Edit Form Submit
@@ -701,7 +790,7 @@ function bindEvents() {
     const rawValues = editFormCtrl.getValues();
     const validation = validateRegistration(rawValues);
     if (!validation.valid) {
-      editFormCtrl.applyValidationErrors(validation.errors);
+      editFormCtrl.applyValidationErrors(validation.errors, validation.errorCodes);
       return;
     }
 
@@ -744,14 +833,14 @@ function bindEvents() {
       modals.deleteConfirm.hide();
       updateDerivedViews();
       showToast({
-        title: 'Deleted',
-        message: `Registration ${targetId} removed.`,
+        title: t('toastDeletedTitle'),
+        message: t('toastDeletedMsg', { id: targetId }),
         variant: 'success',
       });
     } catch (err) {
       showToast({
-        title: 'Delete Failed',
-        message: err.message || 'Unable to delete registration.',
+        title: t('toastDeleteFailTitle'),
+        message: err.message || t('toastDeleteFailMsg'),
         variant: 'danger',
       });
     } finally {
@@ -902,21 +991,33 @@ function bindEvents() {
     const rows = getFilteredAndSortedRecords();
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(recordsToCsv(rows), `registrations-${stamp}.csv`, 'text/csv;charset=utf-8;');
-    showToast({ title: 'Exported CSV', message: `Downloaded ${rows.length} record(s).`, variant: 'success' });
+    showToast({
+      title: t('toastExportCsvTitle'),
+      message: t('toastExportCountMsg', { count: rows.length }),
+      variant: 'success',
+    });
   });
 
   dom.exportSelectedCsvBtn.addEventListener('click', () => {
     const rows = state.records.filter((r) => state.selectedIds.has(r.id));
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(recordsToCsv(rows), `registrations-selected-${stamp}.csv`, 'text/csv;charset=utf-8;');
-    showToast({ title: 'Exported Selected', message: `Downloaded ${rows.length} selected record(s).`, variant: 'success' });
+    showToast({
+      title: t('toastExportSelectedTitle'),
+      message: t('toastExportSelectedMsg', { count: rows.length }),
+      variant: 'success',
+    });
   });
 
   dom.exportJsonBtn.addEventListener('click', () => {
     const rows = getFilteredAndSortedRecords();
     const stamp = new Date().toISOString().slice(0, 10);
     triggerDownload(recordsToJson(rows), `registrations-${stamp}.json`, 'application/json;charset=utf-8;');
-    showToast({ title: 'Exported JSON', message: `Downloaded ${rows.length} record(s).`, variant: 'success' });
+    showToast({
+      title: t('toastExportJsonTitle'),
+      message: t('toastExportCountMsg', { count: rows.length }),
+      variant: 'success',
+    });
   });
 
   dom.printDirectoryBtn.addEventListener('click', () => {
@@ -929,15 +1030,18 @@ function bindEvents() {
     const url = dom.scriptUrlInput.value.trim();
     dom.testConnectionBtn.disabled = true;
     dom.connectionTestResult.className = 'alert alert-info small mb-0';
-    dom.connectionTestResult.textContent = 'Testing connection to Google Apps Script...';
+    dom.connectionTestResult.textContent = t('testingConnMsg');
 
     try {
       const info = await testGoogleSheetsConnection(url);
       dom.connectionTestResult.className = 'alert alert-success small mb-0';
-      dom.connectionTestResult.textContent = `Connected! Sheet "${info.sheetName}" has ${info.totalRecords ?? 0} record(s).`;
+      dom.connectionTestResult.textContent = t('connSuccessMsg', {
+        sheet: info.sheetName,
+        count: info.totalRecords ?? 0,
+      });
     } catch (err) {
       dom.connectionTestResult.className = 'alert alert-danger small mb-0';
-      dom.connectionTestResult.textContent = err.message || 'Connection test failed.';
+      dom.connectionTestResult.textContent = err.message || t('connFailMsg');
     } finally {
       dom.testConnectionBtn.disabled = false;
     }
@@ -949,15 +1053,11 @@ function bindEvents() {
     try {
       saveScriptUrl(url);
       dom.connectionTestResult.className = 'alert alert-success small mb-0';
-      dom.connectionTestResult.textContent = url
-        ? 'Google Sheets URL saved. Loading records...'
-        : 'Switched to Local Browser Mode.';
+      dom.connectionTestResult.textContent = url ? t('urlSavedMsg') : t('switchedLocalMsg');
       await loadRecords();
       showToast({
-        title: url ? 'Google Sheets Connected' : 'Local Mode Active',
-        message: url
-          ? 'All registrations now sync directly with your Google Sheet.'
-          : 'Using browser local storage.',
+        title: url ? t('toastSheetsConnectedTitle') : t('toastLocalActiveTitle'),
+        message: url ? t('toastSheetsConnectedMsg') : t('toastLocalActiveMsg'),
         variant: 'success',
       });
     } catch (err) {
@@ -972,8 +1072,8 @@ function bindEvents() {
     dom.connectionTestResult.className = 'd-none';
     await loadRecords();
     showToast({
-      title: 'Disconnected',
-      message: 'Switched back to Local Browser Mode.',
+      title: t('toastDisconnectedTitle'),
+      message: t('toastDisconnectedMsg'),
       variant: 'info',
     });
   });
@@ -984,14 +1084,14 @@ function bindEvents() {
       const res = await syncLocalRecordsToSheets();
       await loadRecords({ silent: true });
       showToast({
-        title: 'Sync Complete',
-        message: `Uploaded ${res.syncedCount} local record(s) to Google Sheets.`,
+        title: t('toastSyncCompleteTitle'),
+        message: t('toastSyncCompleteMsg', { count: res.syncedCount }),
         variant: 'success',
       });
     } catch (err) {
       showToast({
-        title: 'Sync Failed',
-        message: err.message || 'Unable to sync local records.',
+        title: t('toastSyncFailTitle'),
+        message: err.message || t('toastSyncFailMsg'),
         variant: 'danger',
       });
     } finally {
@@ -1005,8 +1105,8 @@ function bindEvents() {
   dom.copyAppsScriptBtn.addEventListener('click', async () => {
     if (!state.appsScriptSource) {
       showToast({
-        title: 'Unavailable',
-        message: 'Serve the app over HTTP or open backend/Code.gs directly.',
+        title: t('toastCopyUnavailableTitle'),
+        message: t('toastCopyUnavailableMsg'),
         variant: 'warning',
       });
       return;
@@ -1014,14 +1114,14 @@ function bindEvents() {
     try {
       await navigator.clipboard.writeText(state.appsScriptSource);
       showToast({
-        title: 'Copied Code.gs',
-        message: 'Google Apps Script backend copied to clipboard.',
+        title: t('toastCopiedTitle'),
+        message: t('toastCopiedMsg'),
         variant: 'success',
       });
     } catch {
       showToast({
-        title: 'Copy Failed',
-        message: 'Clipboard access was blocked by browser.',
+        title: t('toastCopyFailTitle'),
+        message: t('toastCopyFailMsg'),
         variant: 'warning',
       });
     }
@@ -1037,6 +1137,7 @@ function bindEvents() {
 async function init() {
   initTheme();
   bindEvents();
+  initLanguage();
 
   const initialHash = window.location.hash.replace('#', '');
   if (dom.tabViews[initialHash]) {

@@ -4,6 +4,7 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
 
 ## Features
 
+- **Bilingual UI (Khmer & English)**: Instant `EN` / `ខ្មែរ` language switcher in the top navbar (persisted in `localStorage`) translating labels, dropdown display text, validation messages, analytics, modals, and printable slips while keeping canonical database values consistent in Google Sheets.
 - **Responsive Multi-Platform UI (Bootstrap 5.3)**: Clean desktop sortable table, adaptive mobile cards, light/dark theme toggle, and print-ready registration slips and directory reports.
 - **Complete Schema & Conditional Validation**:
   - `id` — Auto-assigned sequentially (`REG-0001`, `REG-0002`, ...) using atomic server locks in Google Apps Script.
@@ -24,6 +25,7 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
 ├── css/styles.css                # Custom styles, responsive helpers & print layout
 ├── js/
 │   ├── config.js                 # App config, schema options, Google Script URL
+│   ├── i18n.js                   # English & Khmer dictionary and translation helpers
 │   ├── validators.js             # Input normalization, conditional validation, ID gen
 │   ├── storage.js                # Google Sheets & localStorage persistence + sync
 │   ├── ui.js                     # Reusable form controller, table/card & modal renderers
@@ -32,7 +34,10 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
 ├── backend/
 │   └── Code.gs                   # Google Apps Script backend for Google Sheets
 ├── tests/
-│   └── validators.test.mjs       # Automated unit tests (`npm test`)
+│   ├── validators.test.mjs       # Validation, ID, duplicate, and export unit tests
+│   ├── storage.test.mjs          # Local & Google Sheets adapter integration tests
+│   ├── codegs.test.mjs           # Apps Script VM harness & DOM ID integrity tests
+│   └── i18n.test.mjs             # English/Khmer key parity & template coverage tests
 └── .github/workflows/pages.yml   # GitHub Pages deployment workflow
 ```
 

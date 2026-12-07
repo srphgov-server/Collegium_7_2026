@@ -18,10 +18,24 @@
 
 body {
   background-color: var(--brand-surface);
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Inter', 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+html[lang="km"] body {
+  line-height: 1.65;
+}
+
+html[lang="km"] .badge,
+html[lang="km"] .btn {
+  line-height: 1.4;
+}
+
+.lang-switcher .btn {
+  min-width: 44px;
+  font-weight: 600;
 }
 
 .app-navbar {

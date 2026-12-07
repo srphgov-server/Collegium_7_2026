@@ -10,6 +10,12 @@
     <title>Collegium 7 · 2026 — Registration Portal</title>
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
@@ -34,7 +40,7 @@
               </span>
               <div class="lh-sm">
                 <div class="fw-bold fs-6" id="brandTitle">Collegium 7 · 2026</div>
-                <div class="text-body-secondary small" id="brandSubtitle">
+                <div class="text-body-secondary small" id="brandSubtitle" data-i18n="brandSubtitle">
                   Medical &amp; Staff Registration Portal
                 </div>
               </div>
@@ -45,27 +51,46 @@
                 type="button"
                 id="connectionStatusBtn"
                 class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2"
+                data-i18n-title="connTitle"
                 title="Database connection status"
               >
                 <span id="connectionDot" class="status-dot bg-warning"></span>
-                <span id="connectionLabel" class="d-none d-sm-inline">Local Storage</span>
+                <span id="connectionLabel" class="d-none d-sm-inline">Local Mode</span>
               </button>
 
               <button
                 type="button"
                 id="syncHeaderBtn"
                 class="btn btn-sm btn-warning d-none align-items-center gap-1"
+                data-i18n-title="syncBtnTitle"
                 title="Sync local records to Google Sheets"
               >
                 <i class="bi bi-cloud-upload"></i>
                 <span id="syncHeaderCount">0</span>
               </button>
 
+              <!-- Language Switcher (EN / Khmer) -->
+              <div
+                class="btn-group btn-group-sm lang-switcher"
+                role="group"
+                id="langSwitcher"
+                aria-label="Language switcher"
+                data-i18n-title="langSwitchLabel"
+              >
+                <button type="button" class="btn btn-primary" data-lang="en" aria-pressed="true">
+                  EN
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-lang="km" aria-pressed="false">
+                  ខ្មែរ
+                </button>
+              </div>
+
               <button
                 type="button"
                 id="themeToggleBtn"
                 class="btn btn-sm btn-outline-secondary"
                 aria-label="Toggle dark mode"
+                data-i18n-title="themeToggleLabel"
                 title="Toggle light or dark theme"
               >
                 <i class="bi bi-moon-stars" id="themeToggleIcon"></i>
@@ -93,7 +118,7 @@
                     type="button"
                     role="tab"
                   >
-                    <i class="bi bi-person-plus me-1"></i>Register
+                    <i class="bi bi-person-plus me-1"></i><span data-i18n="navRegister">Register</span>
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -103,7 +128,7 @@
                     type="button"
                     role="tab"
                   >
-                    <span><i class="bi bi-people me-1"></i>Directory</span>
+                    <span><i class="bi bi-people me-1"></i><span data-i18n="navDirectory">Directory</span></span>
                     <span class="badge rounded-pill text-bg-secondary" id="navRecordCount">0</span>
                   </button>
                 </li>
@@ -114,7 +139,7 @@
                     type="button"
                     role="tab"
                   >
-                    <i class="bi bi-bar-chart-line me-1"></i>Analytics
+                    <i class="bi bi-bar-chart-line me-1"></i><span data-i18n="navAnalytics">Analytics</span>
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -124,7 +149,7 @@
                     type="button"
                     role="tab"
                   >
-                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Sheet Setup
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i><span data-i18n="navSetup">Sheet Setup</span>
                   </button>
                 </li>
               </ul>
@@ -144,12 +169,12 @@
           >
             <div class="d-flex align-items-start align-items-md-center gap-2">
               <i class="bi bi-info-circle-fill fs-5 mt-1 mt-md-0"></i>
-              <div class="small">
+              <div class="small" data-i18n-html="localBannerHtml">
                 <strong>Running in Local Browser Mode.</strong> Records are saved in this browser until
                 you connect your Google Sheet Web App URL.
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-dark text-nowrap" id="openSetupFromBannerBtn">
+            <button type="button" class="btn btn-sm btn-dark text-nowrap" id="openSetupFromBannerBtn" data-i18n="localBannerBtn">
               Connect Google Sheets
             </button>
           </div>
@@ -163,14 +188,14 @@
                     class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pb-3 mb-4 border-bottom"
                   >
                     <div>
-                      <h1 class="h3 fw-bold mb-1">Participant Registration</h1>
-                      <p class="text-body-secondary mb-0 small">
+                      <h1 class="h3 fw-bold mb-1" data-i18n="registerHeading">Participant Registration</h1>
+                      <p class="text-body-secondary mb-0 small" data-i18n-html="registerSubheadingHtml">
                         Complete all required fields (<span class="text-danger">*</span>). Registration
                         ID is automatically assigned.
                       </p>
                     </div>
                     <div class="text-md-end">
-                      <div class="small text-body-secondary mb-1">Auto Registration ID</div>
+                      <div class="small text-body-secondary mb-1" data-i18n="autoIdLabel">Auto Registration ID</div>
                       <span class="id-pill fs-6" id="registerAutoIdPreview">REG-0001</span>
                     </div>
                   </div>
@@ -182,15 +207,15 @@
                       class="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-4 mt-4 border-top"
                     >
                       <button type="button" class="btn btn-outline-secondary btn-touch-sm" id="resetRegisterFormBtn">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i>Clear Form
+                        <i class="bi bi-arrow-counterclockwise me-1"></i><span data-i18n="clearFormBtn">Clear Form</span>
                       </button>
                       <button type="submit" class="btn btn-brand btn-lg px-4" id="submitRegisterBtn">
                         <span class="submit-label">
-                          <i class="bi bi-check2-circle me-1"></i>Submit Registration
+                          <i class="bi bi-check2-circle me-1"></i><span data-i18n="submitRegisterBtn">Submit Registration</span>
                         </span>
                         <span class="submit-spinner d-none">
                           <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                          Saving...
+                          <span data-i18n="savingSpinner">Saving...</span>
                         </span>
                       </button>
                     </div>
@@ -209,41 +234,42 @@
             <div class="app-card p-3 p-md-4 mb-4 no-print">
               <div class="row g-3 align-items-end">
                 <div class="col-12 col-lg-4">
-                  <label for="searchInput" class="form-label small fw-semibold mb-1">Search Records</label>
+                  <label for="searchInput" class="form-label small fw-semibold mb-1" data-i18n="searchLabel">Search Records</label>
                   <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
                     <input
                       type="search"
                       id="searchInput"
                       class="form-control"
+                      data-i18n-placeholder="searchPh"
                       placeholder="ID, name, phone, council #, notes..."
                     />
                   </div>
                 </div>
 
                 <div class="col-6 col-md-3 col-lg-2">
-                  <label for="filterRole" class="form-label small fw-semibold mb-1">Role</label>
+                  <label for="filterRole" class="form-label small fw-semibold mb-1" data-i18n="filterRoleLabel">Role</label>
                   <select id="filterRole" class="form-select">
                     <option value="">All Roles</option>
                   </select>
                 </div>
 
                 <div class="col-6 col-md-3 col-lg-2">
-                  <label for="filterOrg" class="form-label small fw-semibold mb-1">Organization</label>
+                  <label for="filterOrg" class="form-label small fw-semibold mb-1" data-i18n="filterOrgLabel">Organization</label>
                   <select id="filterOrg" class="form-select">
                     <option value="">All Organizations</option>
                   </select>
                 </div>
 
                 <div class="col-6 col-md-3 col-lg-2">
-                  <label for="filterCert" class="form-label small fw-semibold mb-1">Certificate</label>
+                  <label for="filterCert" class="form-label small fw-semibold mb-1" data-i18n="filterCertLabel">Certificate</label>
                   <select id="filterCert" class="form-select">
                     <option value="">All Statuses</option>
                   </select>
                 </div>
 
                 <div class="col-6 col-md-3 col-lg-2">
-                  <label for="filterGender" class="form-label small fw-semibold mb-1">Gender</label>
+                  <label for="filterGender" class="form-label small fw-semibold mb-1" data-i18n="filterGenderLabel">Gender</label>
                   <select id="filterGender" class="form-select">
                     <option value="">All Genders</option>
                   </select>
@@ -253,14 +279,14 @@
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-3 border-top">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <span class="small text-body-secondary" id="directoryFilterSummary">Showing 0 records</span>
-                  <button type="button" class="btn btn-sm btn-link text-decoration-none d-none" id="clearFiltersBtn">
+                  <button type="button" class="btn btn-sm btn-link text-decoration-none d-none" id="clearFiltersBtn" data-i18n="resetFiltersBtn">
                     Reset filters
                   </button>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn btn-sm btn-outline-secondary" id="refreshRecordsBtn">
-                    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                    <i class="bi bi-arrow-clockwise me-1"></i><span data-i18n="refreshBtn">Refresh</span>
                   </button>
                   <div class="btn-group">
                     <button
@@ -269,29 +295,29 @@
                       data-bs-toggle="dropdown"
                       aria-expanded="false"
                     >
-                      <i class="bi bi-download me-1"></i>Export
+                      <i class="bi bi-download me-1"></i><span data-i18n="exportBtn">Export</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                       <li>
                         <button class="dropdown-item" type="button" id="exportCsvBtn">
-                          <i class="bi bi-filetype-csv me-2"></i>Export CSV (Excel)
+                          <i class="bi bi-filetype-csv me-2"></i><span data-i18n="exportCsvBtn">Export CSV (Excel)</span>
                         </button>
                       </li>
                       <li>
                         <button class="dropdown-item" type="button" id="exportJsonBtn">
-                          <i class="bi bi-filetype-json me-2"></i>Export JSON
+                          <i class="bi bi-filetype-json me-2"></i><span data-i18n="exportJsonBtn">Export JSON</span>
                         </button>
                       </li>
                       <li><hr class="dropdown-divider" /></li>
                       <li>
                         <button class="dropdown-item" type="button" id="printDirectoryBtn">
-                          <i class="bi bi-printer me-2"></i>Print Directory
+                          <i class="bi bi-printer me-2"></i><span data-i18n="printDirectoryBtn">Print Directory</span>
                         </button>
                       </li>
                     </ul>
                   </div>
                   <button type="button" class="btn btn-sm btn-brand" id="goToRegisterBtn">
-                    <i class="bi bi-plus-lg me-1"></i>New Registration
+                    <i class="bi bi-plus-lg me-1"></i><span data-i18n="newRegBtn">New Registration</span>
                   </button>
                 </div>
               </div>
@@ -304,9 +330,9 @@
                 <span class="small fw-semibold" id="bulkSelectedCount">0 selected</span>
                 <div class="d-flex gap-2">
                   <button type="button" class="btn btn-sm btn-primary" id="exportSelectedCsvBtn">
-                    <i class="bi bi-filetype-csv me-1"></i>Export Selected
+                    <i class="bi bi-filetype-csv me-1"></i><span data-i18n="exportSelectedBtn">Export Selected</span>
                   </button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="clearSelectionBtn">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="clearSelectionBtn" data-i18n="clearSelectionBtn">
                     Clear
                   </button>
                 </div>
@@ -318,7 +344,7 @@
               <!-- Loading state -->
               <div id="directoryLoading" class="text-center py-5 d-none">
                 <div class="spinner-border text-primary mb-2" role="status"></div>
-                <div class="text-body-secondary small">Loading registrations...</div>
+                <div class="text-body-secondary small" data-i18n="loadingRecords">Loading registrations...</div>
               </div>
 
               <!-- Empty state -->
@@ -346,23 +372,23 @@
                           aria-label="Select all rows on current page"
                         />
                       </th>
-                      <th class="sortable-th" data-sort="id">ID <i class="bi bi-arrow-down-up small"></i></th>
+                      <th class="sortable-th" data-sort="id"><span data-i18n="thId">ID</span> <i class="bi bi-arrow-down-up small"></i></th>
                       <th class="sortable-th" data-sort="first_name">
-                        Full Name <i class="bi bi-arrow-down-up small"></i>
+                        <span data-i18n="thFullName">Full Name</span> <i class="bi bi-arrow-down-up small"></i>
                       </th>
                       <th class="sortable-th" data-sort="date_of_birth">
-                        Date of Birth <i class="bi bi-arrow-down-up small"></i>
+                        <span data-i18n="thDob">Date of Birth</span> <i class="bi bi-arrow-down-up small"></i>
                       </th>
-                      <th class="sortable-th" data-sort="role">Role <i class="bi bi-arrow-down-up small"></i></th>
+                      <th class="sortable-th" data-sort="role"><span data-i18n="thRole">Role</span> <i class="bi bi-arrow-down-up small"></i></th>
                       <th class="sortable-th" data-sort="gender">
-                        Gender <i class="bi bi-arrow-down-up small"></i>
+                        <span data-i18n="thGender">Gender</span> <i class="bi bi-arrow-down-up small"></i>
                       </th>
-                      <th>Medical Certificate</th>
+                      <th data-i18n="thMedCert">Medical Certificate</th>
                       <th class="sortable-th" data-sort="organization">
-                        Organization <i class="bi bi-arrow-down-up small"></i>
+                        <span data-i18n="thOrg">Organization</span> <i class="bi bi-arrow-down-up small"></i>
                       </th>
-                      <th>Phone</th>
-                      <th class="text-end no-print">Actions</th>
+                      <th data-i18n="thPhone">Phone</th>
+                      <th class="text-end no-print" data-i18n="thActions">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="directoryTableBody"></tbody>
@@ -378,7 +404,7 @@
                 class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 p-3 border-top no-print"
               >
                 <div class="d-flex align-items-center gap-2 small">
-                  <label for="rowsPerPageSelect" class="text-body-secondary">Rows:</label>
+                  <label for="rowsPerPageSelect" class="text-body-secondary" data-i18n="rowsLabel">Rows:</label>
                   <select id="rowsPerPageSelect" class="form-select form-select-sm" style="width: auto; min-height: 34px">
                     <option value="10">10</option>
                     <option value="25">25</option>
@@ -407,11 +433,11 @@
                 <div class="app-card p-3 p-md-4 h-100">
                   <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                     <h1 class="h4 fw-bold mb-0">
-                      <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>Google Sheets Database
+                      <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i><span data-i18n="setupTitle">Google Sheets Database</span>
                     </h1>
                     <span class="badge text-bg-secondary" id="setupStatusBadge">Local Mode</span>
                   </div>
-                  <p class="text-body-secondary small">
+                  <p class="text-body-secondary small" data-i18n="setupDesc">
                     Connect this app to your Google Sheet using a Google Apps Script Web App URL.
                     Once connected, every registration, update, and deletion is stored directly in
                     your Google Sheet.
@@ -419,7 +445,7 @@
 
                   <form id="sheetConfigForm" class="vstack gap-3">
                     <div>
-                      <label for="scriptUrlInput" class="form-label fw-semibold small">
+                      <label for="scriptUrlInput" class="form-label fw-semibold small" data-i18n="setupUrlLabel">
                         Google Apps Script Web App URL
                       </label>
                       <input
@@ -428,7 +454,7 @@
                         class="form-control"
                         placeholder="https://script.google.com/macros/s/.../exec"
                       />
-                      <div class="form-text">
+                      <div class="form-text" data-i18n-html="setupUrlHelpHtml">
                         Saved in your browser for testing. For public GitHub Pages hosting, also paste
                         it into <code>js/config.js</code>.
                       </div>
@@ -438,25 +464,24 @@
 
                     <div class="d-flex flex-wrap gap-2">
                       <button type="button" class="btn btn-outline-primary" id="testConnectionBtn">
-                        <i class="bi bi-plug me-1"></i>Test Connection
+                        <i class="bi bi-plug me-1"></i><span data-i18n="testConnBtn">Test Connection</span>
                       </button>
                       <button type="submit" class="btn btn-brand" id="saveConnectionBtn">
-                        <i class="bi bi-check2 me-1"></i>Save &amp; Connect
+                        <i class="bi bi-check2 me-1"></i><span data-i18n="saveConnBtn">Save &amp; Connect</span>
                       </button>
                       <button type="button" class="btn btn-outline-danger d-none" id="disconnectSheetsBtn">
-                        <i class="bi bi-x-circle me-1"></i>Use Local Mode
+                        <i class="bi bi-x-circle me-1"></i><span data-i18n="useLocalBtn">Use Local Mode</span>
                       </button>
                     </div>
                   </form>
 
                   <div id="localSyncPanel" class="alert alert-info mt-4 mb-0 d-none">
                     <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
-                      <div class="small">
-                        <strong id="localSyncCountLabel">0 local records</strong> found in browser
-                        storage. Push them to your Google Sheet now.
+                      <div class="small" id="localSyncMessage">
+                        0 local record(s) found in browser storage.
                       </div>
                       <button type="button" class="btn btn-sm btn-primary text-nowrap" id="syncLocalNowBtn">
-                        <i class="bi bi-cloud-upload me-1"></i>Sync to Sheet
+                        <i class="bi bi-cloud-upload me-1"></i><span data-i18n="syncNowBtn">Sync to Sheet</span>
                       </button>
                     </div>
                   </div>
@@ -467,19 +492,19 @@
                 <div class="app-card p-3 p-md-4 h-100">
                   <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                     <h2 class="h5 fw-bold mb-0">
-                      <i class="bi bi-code-slash text-primary me-2"></i>Apps Script &amp; GitHub Guide
+                      <i class="bi bi-code-slash text-primary me-2"></i><span data-i18n="guideTitle">Apps Script &amp; GitHub Guide</span>
                     </h2>
                     <div class="d-flex gap-2">
                       <button type="button" class="btn btn-sm btn-outline-primary" id="copyAppsScriptBtn">
-                        <i class="bi bi-clipboard me-1"></i>Copy Code.gs
+                        <i class="bi bi-clipboard me-1"></i><span data-i18n="copyCodeBtn">Copy Code.gs</span>
                       </button>
                       <button type="button" class="btn btn-sm btn-outline-secondary" id="downloadAppsScriptBtn">
-                        <i class="bi bi-download me-1"></i>Download
+                        <i class="bi bi-download me-1"></i><span data-i18n="downloadBtn">Download</span>
                       </button>
                     </div>
                   </div>
 
-                  <ol class="small ps-3 mb-3 vstack gap-2">
+                  <ol class="small ps-3 mb-3 vstack gap-2" data-i18n-html="guideStepsHtml">
                     <li>
                       Create a new Google Sheet in Google Drive and open
                       <strong>Extensions &rarr; Apps Script</strong>.
@@ -514,8 +539,8 @@
       <!-- Footer -->
       <footer class="py-3 border-top bg-body no-print">
         <div class="container-xl d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-body-secondary">
-          <span>Collegium 7 · 2026 Registration System</span>
-          <span>Bootstrap 5 · Google Sheets Database · GitHub Pages Ready</span>
+          <span data-i18n="footerLeft">Collegium 7 · 2026 Registration System</span>
+          <span data-i18n="footerRight">Bootstrap 5 · Google Sheets Database · GitHub Pages Ready</span>
         </div>
       </footer>
     </div>
@@ -529,19 +554,19 @@
         <div class="modal-content">
           <div class="modal-header border-0 pb-0">
             <h2 class="modal-title h5 fw-bold text-success">
-              <i class="bi bi-check-circle-fill me-2"></i>Registration Submitted
+              <i class="bi bi-check-circle-fill me-2"></i><span data-i18n="modalSuccessTitle">Registration Submitted</span>
             </h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body" id="registrationSuccessBody"></div>
           <div class="modal-footer border-0 pt-0">
             <button type="button" class="btn btn-outline-secondary" id="printSuccessSlipBtn">
-              <i class="bi bi-printer me-1"></i>Print Slip
+              <i class="bi bi-printer me-1"></i><span data-i18n="btnPrintSlip">Print Slip</span>
             </button>
-            <button type="button" class="btn btn-outline-primary" id="successViewDirectoryBtn">
+            <button type="button" class="btn btn-outline-primary" id="successViewDirectoryBtn" data-i18n="btnViewDirectory">
               View Directory
             </button>
-            <button type="button" class="btn btn-brand" data-bs-dismiss="modal">
+            <button type="button" class="btn btn-brand" data-bs-dismiss="modal" data-i18n="btnRegisterAnother">
               Register Another
             </button>
           </div>
@@ -560,12 +585,12 @@
           <div class="modal-body" id="viewRecordModalBody"></div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" id="viewModalPrintBtn">
-              <i class="bi bi-printer me-1"></i>Print Slip
+              <i class="bi bi-printer me-1"></i><span data-i18n="btnPrintSlip">Print Slip</span>
             </button>
             <button type="button" class="btn btn-primary" id="viewModalEditBtn">
-              <i class="bi bi-pencil me-1"></i>Edit Record
+              <i class="bi bi-pencil me-1"></i><span data-i18n="btnEditRecord">Edit Record</span>
             </button>
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="btnClose">Close</button>
           </div>
         </div>
       </div>
@@ -577,9 +602,9 @@
         <div class="modal-content">
           <div class="modal-header">
             <div>
-              <h2 class="modal-title h5 fw-bold mb-0">Edit Registration</h2>
+              <h2 class="modal-title h5 fw-bold mb-0" data-i18n="modalEditTitle">Edit Registration</h2>
               <div class="small text-body-secondary">
-                Record ID: <span class="id-pill" id="editRecordIdBadge">REG-0001</span>
+                <span data-i18n="recordIdPrefix">Record ID:</span> <span class="id-pill" id="editRecordIdBadge">REG-0001</span>
               </div>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -589,12 +614,12 @@
               <div id="editFieldsHost"></div>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="btnCancel">Cancel</button>
               <button type="submit" class="btn btn-brand" id="saveEditBtn">
-                <span class="submit-label"><i class="bi bi-save me-1"></i>Save Changes</span>
+                <span class="submit-label"><i class="bi bi-save me-1"></i><span data-i18n="btnSaveChanges">Save Changes</span></span>
                 <span class="submit-spinner d-none">
                   <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                  Updating...
+                  <span data-i18n="updatingSpinner">Updating...</span>
                 </span>
               </button>
             </div>
@@ -609,21 +634,21 @@
         <div class="modal-content">
           <div class="modal-header border-0 pb-0">
             <h2 class="modal-title h5 fw-bold text-danger">
-              <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Registration
+              <i class="bi bi-exclamation-triangle-fill me-2"></i><span data-i18n="modalDeleteTitle">Delete Registration</span>
             </h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <p class="mb-2">Are you sure you want to permanently delete this registration?</p>
+            <p class="mb-2" data-i18n="deletePrompt">Are you sure you want to permanently delete this registration?</p>
             <div class="p-3 rounded bg-body-tertiary border" id="deleteConfirmTargetInfo"></div>
           </div>
           <div class="modal-footer border-0 pt-0">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="btnCancel">Cancel</button>
             <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
-              <span class="submit-label"><i class="bi bi-trash me-1"></i>Delete Permanently</span>
+              <span class="submit-label"><i class="bi bi-trash me-1"></i><span data-i18n="btnDeletePerm">Delete Permanently</span></span>
               <span class="submit-spinner d-none">
                 <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                Deleting...
+                <span data-i18n="deletingSpinner">Deleting...</span>
               </span>
             </button>
           </div>
@@ -637,16 +662,16 @@
         <div class="modal-content">
           <div class="modal-header border-0 pb-0">
             <h2 class="modal-title h5 fw-bold text-warning">
-              <i class="bi bi-person-exclamation me-2"></i>Possible Duplicate Found
+              <i class="bi bi-person-exclamation me-2"></i><span data-i18n="modalDupTitle">Possible Duplicate Found</span>
             </h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body" id="duplicateWarningBody"></div>
           <div class="modal-footer border-0 pt-0">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="btnDupReview">
               Go Back &amp; Review
             </button>
-            <button type="button" class="btn btn-warning" id="proceedDuplicateBtn">
+            <button type="button" class="btn btn-warning" id="proceedDuplicateBtn" data-i18n="btnDupProceed">
               Submit Anyway
             </button>
           </div>
