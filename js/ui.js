@@ -572,7 +572,7 @@ export function renderRoleBadge(role) {
 }
 
 /**
- * Renders Medical Certificate status and conditional Council Number.
+ * Renders Medical License status and conditional Council Number.
  * @param {Record<string, string>} record
  * @returns {string}
  */

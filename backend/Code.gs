@@ -362,7 +362,7 @@ function normalizePayload_(raw) {
   if (roleVal.toLowerCase() === 'profesor') {
     roleVal = 'Professor';
   }
-  var certVal = String(raw.medical_certificate || '').trim();
+  var certVal = String(raw.medical_certificate || raw.medical_license || '').trim();
   if (certVal.toLowerCase() === 'have') {
     certVal = 'Have';
   } else if (certVal.toLowerCase() === 'no have') {
@@ -429,11 +429,11 @@ function validatePayload_(data) {
     errors.gender = 'Invalid gender selection.';
   }
   if (VALID_CERTIFICATES.indexOf(data.medical_certificate) === -1) {
-    errors.medical_certificate = 'Medical certificate selection is required.';
+    errors.medical_certificate = 'Medical license selection is required.';
   }
   if (data.medical_certificate === 'Have') {
     if (!data.medical_council_number) {
-      errors.medical_council_number = 'Medical council number is required when medical certificate is Have.';
+      errors.medical_council_number = 'Medical council number is required when medical license is Have.';
     } else if (data.medical_council_number.length < 2 || data.medical_council_number.length > 50) {
       errors.medical_council_number = 'Medical council number must be 2-50 characters.';
     }

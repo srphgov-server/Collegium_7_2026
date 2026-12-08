@@ -63,6 +63,16 @@ test('validateRegistration requires medical_council_number when medical_certific
   );
   assert.equal(result.valid, false);
   assert.ok(result.errors.medical_council_number);
+  assert.ok(result.errors.medical_council_number.includes('Medical License'));
+});
+
+test('normalizeRegistrationInput accepts medical_license alias into medical_certificate', () => {
+  const normalized = normalizeRegistrationInput({
+    ...makeValidRecord(),
+    medical_certificate: undefined,
+    medical_license: 'have',
+  });
+  assert.equal(normalized.medical_certificate, 'Have');
 });
 
 test('validateRegistration does not require and clears medical_council_number when No have', () => {

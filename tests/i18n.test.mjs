@@ -133,6 +133,11 @@ test('language switching helper, interpolation, and Khmer date formatting work p
   assert.equal(normalizeLanguage('km'), 'km');
   assert.equal(normalizeLanguage('fr'), 'en');
 
+  assert.equal(t('fieldMedCert', {}, 'en'), 'Medical License');
+  assert.equal(t('thMedCert', {}, 'en'), 'Medical License');
+  assert.equal(t('analyticsCertTitle', {}, 'en'), 'Medical License Status');
+  assert.equal(t('fieldMedCert', {}, 'km'), 'អាជ្ញាបណ្ណវេជ្ជសាស្ត្រ');
+
   setCurrentLanguage('km');
   assert.equal(getCurrentLanguage(), 'km');
   assert.equal(t('toastUpdatedMsg', { id: 'REG-0007' }), 'ទិន្នន័យ REG-0007 ត្រូវបានកែប្រែដោយជោគជ័យ។');

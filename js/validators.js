@@ -31,7 +31,7 @@ export function normalizeRegistrationInput(raw = {}) {
     role = 'Professor';
   }
 
-  let cert = str(raw.medical_certificate);
+  let cert = str(raw.medical_certificate ?? raw.medical_license);
   if (cert.toLowerCase() === 'have') {
     cert = 'Have';
   } else if (cert.toLowerCase() === 'no have') {
@@ -141,7 +141,7 @@ export function validateRegistration(raw, referenceDate = new Date()) {
     setError(
       'medical_certificate',
       'cert_invalid',
-      'Please select medical certificate status.'
+      'Please select medical license status.'
     );
   }
 
@@ -150,7 +150,7 @@ export function validateRegistration(raw, referenceDate = new Date()) {
       setError(
         'medical_council_number',
         'council_required',
-        'Medical council number is required when Medical Certificate is "Have".'
+        'Medical council number is required when Medical License is "Have".'
       );
     } else if (data.medical_council_number.length < 2 || data.medical_council_number.length > COUNCIL_MAX_LENGTH) {
       setError(

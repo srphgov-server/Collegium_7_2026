@@ -11,8 +11,8 @@ A complete, responsive Bootstrap 5 registration application with a **Google Shee
   - `first_name`, `last_name`, `date_of_birth`
   - `role` — Dropdown: `Doctor`, `Specialist Doctor`, `Professor`, `Nurse`, `Employee`
   - `gender` — Dropdown: `Male`, `Female`
-  - `medical_certificate` — Dropdown: `Have`, `No have`
-  - `medical_council_number` — Required **only** when `medical_certificate` is `Have`; disabled and not required when `No have`.
+  - `medical_certificate` (displayed as **Medical License**) — Dropdown: `Have`, `No have`
+  - `medical_council_number` — Required **only** when **Medical License** (`medical_certificate`) is `Have`; disabled and not required when `No have`.
   - `organization` — Dropdown: `Siem Reap Referral Hospital`, `Private Hospital`
   - `organization_name` — Required **only** when `organization` is `Private Hospital`; disabled and not required for `Siem Reap Referral Hospital`.
   - `phone_number`, `other` (optional remarks up to 500 characters)
